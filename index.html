@@ -206,11 +206,13 @@ footer{padding:36px 0 56px;color:var(--muted);font-size:.9rem;border-top:1px sol
   </section>
 
   <section id="zz">
-    <h2>Kết quả lệnh ZigZag Structure</h2>
-    <p class="sub">Lệnh do bot gửi (khớp ở close nến báo), 3 phần chốt lời 1R / 4R / 8R tính riêng rồi cộng theo R. <span id="zzUpd"></span></p>
+    <h2>Kết quả lệnh ZigZag Structure · UltraVol · Elliott</h2>
+    <p class="sub">Lệnh do bot gửi; các phần chốt lời tính riêng rồi cộng theo R (ZigZag 1R / 4R / 8R, UltraVol 1R / 1R / 2R / 4R, Elliott 4 phần theo sóng). <span id="zzUpd"></span></p>
     <div class="cards" id="zzCards"></div>
     <h3>Theo thị trường · khung</h3>
     <div class="scroll"><table id="zzSum"></table></div>
+    <h3>Theo strategy</h3>
+    <div class="scroll"><table id="zzStrat"></table></div>
     <h3>Theo phương pháp</h3>
     <div class="scroll"><table id="zzMeth"></table></div>
     <h3>Lệnh gần nhất</h3>
@@ -527,9 +529,9 @@ document.addEventListener("visibilitychange", () => { if (!document.hidden) refr
   const pct = v => v == null ? "–" : v + "%";
   let data = null, filter = "Tất cả";
   function sumTable(rows, first){
-    const head = `<tr><th>${first}</th><th>Lệnh</th><th>Đang mở</th><th>Đóng</th><th>Thắng</th><th>TP1</th><th>TP2</th><th>TP3</th><th>SL</th><th>Tổng R</th><th>R / lệnh đóng</th></tr>`;
+    const head = `<tr><th>${first}</th><th>Lệnh</th><th>Đang mở</th><th>Đóng</th><th>Thắng</th><th>TP1</th><th>TP2</th><th>TP3</th><th>TP4</th><th>SL</th><th>Tổng R</th><th>R / lệnh đóng</th></tr>`;
     return head + rows.map(g => `<tr><td>${esc(g.group)}</td><td>${g.orders}</td><td>${g.open}</td><td>${g.closed}</td>
-      <td>${pct(g.win_rate)}</td><td>${g.tp1}</td><td>${g.tp2}</td><td>${g.tp3}</td><td>${g.sl}</td><td>${fmtR(g.r_total)}</td>
+      <td>${pct(g.win_rate)}</td><td>${g.tp1}</td><td>${g.tp2}</td><td>${g.tp3}</td><td>${g.tp4 ?? 0}</td><td>${g.sl}</td><td>${fmtR(g.r_total)}</td>
       <td>${fmtR(g.r_avg)}</td></tr>`).join("");
   }
   function legsText(o){
@@ -541,10 +543,10 @@ document.addEventListener("visibilitychange", () => { if (!document.hidden) refr
     $z("zzFilter").innerHTML = mk.map(m => `<button type="button" aria-pressed="${m === filter}" data-m="${esc(m)}">${esc({crypto:"Crypto", fx:"Forex", us:"US", vn:"VN"}[m] || m)}</button>`).join("");
     $z("zzFilter").querySelectorAll("button").forEach(b => b.onclick = () => { filter = b.dataset.m; renderOrders(); });
     const rows = data.orders.filter(o => filter === "Tất cả" || o.market === filter).slice(0, 150);
-    $z("zzOrders").innerHTML = `<tr><th>Thời điểm (GMT+7)</th><th>Mã</th><th>Khung</th><th>Lệnh</th><th>Phương pháp</th><th>Khớp</th><th>SL</th><th>TP1 / TP2 / TP3</th><th>Trạng thái</th><th>Các phần đã đóng</th><th>Tổng</th></tr>` +
+    $z("zzOrders").innerHTML = `<tr><th>Thời điểm (GMT+7)</th><th>Mã</th><th>Khung</th><th>Lệnh</th><th>Strategy</th><th>Phương pháp</th><th>Khớp</th><th>SL</th><th>TP</th><th>Trạng thái</th><th>Các phần đã đóng</th><th>Tổng</th></tr>` +
       rows.map(o => `<tr><td>${fmtT(o.time)}</td><td><b>${esc(o.symbol)}</b></td><td>${esc(o.tf)}${o.zone_tf ? ` <span class="muted">(vùng ${esc(o.zone_tf)})</span>` : ""}</td>
-        <td class="${o.side === "BUY" ? "pos" : "neg"}">${o.side}</td><td>${esc(o.method)}</td><td>${fmtP(o.fill)}</td><td>${fmtP(o.sl)}</td>
-        <td>${o.tp.map(fmtP).join(" / ")}</td><td>${o.status === "closed" ? "Đã đóng " + fmtT(o.closed_at) : "Đang mở"}</td>
+        <td class="${o.side === "BUY" ? "pos" : "neg"}">${o.side}</td><td>${esc(o.strategy || "ZigZag")}</td><td>${esc(o.method)}</td><td>${fmtP(o.fill)}</td><td>${fmtP(o.sl)}</td>
+        <td>${o.tp.filter(x => x != null).map(fmtP).join(" / ")}</td><td>${o.status === "closed" ? "Đã đóng " + fmtT(o.closed_at) : "Đang mở"}</td>
         <td>${legsText(o)}</td><td>${fmtR(o.r)}</td></tr>`).join("");
   }
   function render(){
@@ -554,6 +556,7 @@ document.addEventListener("visibilitychange", () => { if (!document.hidden) refr
       ["Tỉ lệ thắng", pct(t.win_rate)], ["Tổng R", fmtR(t.r_total)], ["R / lệnh đóng", fmtR(t.r_avg)]]
       .map(([k, v]) => `<div class="card"><h4>${k}</h4><b>${v}</b></div>`).join("");
     $z("zzSum").innerHTML = sumTable(data.summary, "Thị trường · khung");
+    $z("zzStrat").innerHTML = sumTable(data.strategies || [], "Strategy");
     $z("zzMeth").innerHTML = sumTable(data.methods, "Phương pháp");
     renderOrders();
   }
