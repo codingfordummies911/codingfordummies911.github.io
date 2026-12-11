@@ -137,6 +137,20 @@ footer{padding:36px 0 56px;color:var(--muted);font-size:.9rem;border-top:1px sol
 #hub .feed{list-style:none;margin:0;padding:0;background:var(--surface);border:1px solid var(--line);border-radius:14px}
 #hub .feed li{display:flex;gap:12px;align-items:center;padding:11px 16px;border-bottom:1px solid var(--line);font-size:.92rem}
 #hub .feed li:last-child{border-bottom:0}
+#zz .cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px;margin:14px 0}
+#zz .card{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:14px 16px}
+#zz .card h4{font-size:.8rem;font-weight:500;color:var(--muted);margin:0 0 4px}
+#zz .card b{font-size:1.4rem}
+#zz .scroll{overflow-x:auto;background:var(--surface);border:1px solid var(--line);border-radius:14px;margin:0 0 18px}
+#zz table{border-collapse:collapse;width:100%;min-width:720px;font-size:.9rem}
+#zz th,#zz td{padding:9px 12px;text-align:left;border-bottom:1px solid var(--line);white-space:nowrap}
+#zz th{font-size:.78rem;font-weight:500;color:var(--muted)}
+#zz tr:last-child td{border-bottom:0}
+#zz .pos{color:var(--up)}#zz .neg{color:var(--dn)}#zz .muted{color:var(--muted)}
+#zz .row{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 10px}
+#zz .row button{border:1px solid var(--line);background:var(--surface);color:var(--ink);border-radius:999px;padding:5px 14px;
+  font:inherit;font-size:.85rem;cursor:pointer}
+#zz .row button[aria-pressed="true"]{background:var(--tg);border-color:var(--tg);color:#fff}
 #hub .feed time{color:var(--muted);font-variant-numeric:tabular-nums;font-size:.82rem;min-width:44px}
 #hub details{margin:22px 0 0;background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:12px 18px}
 #hub summary{cursor:pointer;font-weight:700}
@@ -189,6 +203,19 @@ footer{padding:36px 0 56px;color:var(--muted);font-size:.9rem;border-top:1px sol
               "signal":"FVG HTF Buy" }],
   "signals": [{ "t":"15:30", "symbol":"BTCUSDT", "side":"buy", "text":"Pullback về FVG 15m", "tf":"15m" }] }</pre>
     </details>
+  </section>
+
+  <section id="zz">
+    <h2>Kết quả lệnh ZigZag Structure</h2>
+    <p class="sub">Lệnh do bot gửi (khớp ở close nến báo), 3 phần chốt lời 1R / 4R / 8R tính riêng rồi cộng theo R. <span id="zzUpd"></span></p>
+    <div class="cards" id="zzCards"></div>
+    <h3>Theo thị trường · khung</h3>
+    <div class="scroll"><table id="zzSum"></table></div>
+    <h3>Theo phương pháp</h3>
+    <div class="scroll"><table id="zzMeth"></table></div>
+    <h3>Lệnh gần nhất</h3>
+    <div class="row" id="zzFilter"></div>
+    <div class="scroll"><table id="zzOrders"></table></div>
   </section>
 
   <section id="bot">
@@ -486,6 +513,62 @@ setInterval(refresh, DATA_SOURCE.refreshMs);
 setInterval(refreshLive, LIVE_SRC.refreshMs);
 document.addEventListener("visibilitychange", () => { if (!document.hidden) refreshLive(); });
 
+})();
+</script>
+<script>
+// Kết quả lệnh ZigZag: data/zigzag.json (telebot.scripts.zigzag_stats, cron đẩy mỗi giờ)
+(function(){
+  const $z = id => document.getElementById(id);
+  const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+  const fmtR = r => r == null ? "–" : `<span class="${r > 0 ? "pos" : r < 0 ? "neg" : ""}">${r > 0 ? "+" : ""}${r}R</span>`;
+  const fmtP = x => x == null ? "–" : Number(x).toLocaleString("vi-VN", {maximumFractionDigits: Math.abs(x) >= 100 ? 2 : 5});
+  const fmtT = t => t ? new Date(t).toLocaleString("vi-VN", {timeZone: "Asia/Ho_Chi_Minh", hour12: false,
+    day: "2-digit", month: "2-digit", year: "2-digit", hour: "2-digit", minute: "2-digit"}) : "–";
+  const pct = v => v == null ? "–" : v + "%";
+  let data = null, filter = "Tất cả";
+  function sumTable(rows, first){
+    const head = `<tr><th>${first}</th><th>Lệnh</th><th>Đang mở</th><th>Đóng</th><th>Thắng</th><th>TP1</th><th>TP2</th><th>TP3</th><th>SL</th><th>Tổng R</th><th>R / lệnh đóng</th></tr>`;
+    return head + rows.map(g => `<tr><td>${esc(g.group)}</td><td>${g.orders}</td><td>${g.open}</td><td>${g.closed}</td>
+      <td>${pct(g.win_rate)}</td><td>${g.tp1}</td><td>${g.tp2}</td><td>${g.tp3}</td><td>${g.sl}</td><td>${fmtR(g.r_total)}</td>
+      <td>${fmtR(g.r_avg)}</td></tr>`).join("");
+  }
+  function legsText(o){
+    if (!o.legs.length) return '<span class="muted">chưa phần nào đóng</span>';
+    return o.legs.map(z => `${esc(z.label)} ${fmtR(z.r)}`).join(" · ");
+  }
+  function renderOrders(){
+    const mk = ["Tất cả", ...new Set(data.orders.map(o => o.market))];
+    $z("zzFilter").innerHTML = mk.map(m => `<button type="button" aria-pressed="${m === filter}" data-m="${esc(m)}">${esc({crypto:"Crypto", fx:"Forex", us:"US", vn:"VN"}[m] || m)}</button>`).join("");
+    $z("zzFilter").querySelectorAll("button").forEach(b => b.onclick = () => { filter = b.dataset.m; renderOrders(); });
+    const rows = data.orders.filter(o => filter === "Tất cả" || o.market === filter).slice(0, 150);
+    $z("zzOrders").innerHTML = `<tr><th>Thời điểm (GMT+7)</th><th>Mã</th><th>Khung</th><th>Lệnh</th><th>Phương pháp</th><th>Khớp</th><th>SL</th><th>TP1 / TP2 / TP3</th><th>Trạng thái</th><th>Các phần đã đóng</th><th>Tổng</th></tr>` +
+      rows.map(o => `<tr><td>${fmtT(o.time)}</td><td><b>${esc(o.symbol)}</b></td><td>${esc(o.tf)}${o.zone_tf ? ` <span class="muted">(vùng ${esc(o.zone_tf)})</span>` : ""}</td>
+        <td class="${o.side === "BUY" ? "pos" : "neg"}">${o.side}</td><td>${esc(o.method)}</td><td>${fmtP(o.fill)}</td><td>${fmtP(o.sl)}</td>
+        <td>${o.tp.map(fmtP).join(" / ")}</td><td>${o.status === "closed" ? "Đã đóng " + fmtT(o.closed_at) : "Đang mở"}</td>
+        <td>${legsText(o)}</td><td>${fmtR(o.r)}</td></tr>`).join("");
+  }
+  function render(){
+    const t = data.totals || {orders: 0, open: 0, closed: 0, win_rate: null, r_total: 0, r_avg: null};
+    $z("zzUpd").textContent = "Cập nhật " + fmtT(data.updated) + ".";
+    $z("zzCards").innerHTML = [["Tổng lệnh", t.orders], ["Đang mở", t.open], ["Đã đóng", t.closed],
+      ["Tỉ lệ thắng", pct(t.win_rate)], ["Tổng R", fmtR(t.r_total)], ["R / lệnh đóng", fmtR(t.r_avg)]]
+      .map(([k, v]) => `<div class="card"><h4>${k}</h4><b>${v}</b></div>`).join("");
+    $z("zzSum").innerHTML = sumTable(data.summary, "Thị trường · khung");
+    $z("zzMeth").innerHTML = sumTable(data.methods, "Phương pháp");
+    renderOrders();
+  }
+  async function load(){
+    try {
+      const res = await fetch("data/zigzag.json?t=" + Date.now(), {cache: "no-store"});
+      if (!res.ok) throw new Error(res.status);
+      data = await res.json();
+      render();
+    } catch (e) {
+      $z("zzUpd").textContent = "Chưa có dữ liệu (data/zigzag.json).";
+    }
+  }
+  load();
+  setInterval(load, 300000);
 })();
 </script>
 </body>
