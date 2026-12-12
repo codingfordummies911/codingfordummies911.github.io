@@ -146,6 +146,12 @@ footer{padding:36px 0 56px;color:var(--muted);font-size:.9rem;border-top:1px sol
 #zz th,#zz td{padding:9px 12px;text-align:left;border-bottom:1px solid var(--line);white-space:nowrap}
 #zz th{font-size:.78rem;font-weight:500;color:var(--muted)}
 #zz tr:last-child td{border-bottom:0}
+#zz .zone{background:var(--surface);border:1px solid var(--line);border-radius:14px;margin:0 0 12px;overflow:hidden}
+#zz .zone-h{display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center;padding:11px 16px;border-bottom:1px solid var(--line);font-size:.92rem}
+#zz .zone-h .lv{color:var(--muted);font-size:.82rem}
+#zz .zone-h .tag2{border:1px solid var(--line);border-radius:999px;padding:1px 9px;font-size:.78rem;color:var(--muted)}
+#zz .zone table{min-width:0}
+#zz .zone .none{padding:10px 16px;color:var(--muted);font-size:.88rem}
 #zz .pos{color:var(--up)}#zz .neg{color:var(--dn)}#zz .muted{color:var(--muted)}
 #zz .row{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 10px}
 #zz .row button{border:1px solid var(--line);background:var(--surface);color:var(--ink);border-radius:999px;padding:5px 14px;
@@ -210,6 +216,12 @@ footer{padding:36px 0 56px;color:var(--muted);font-size:.9rem;border-top:1px sol
     <h2>Kết quả lệnh Structure Breakout</h2>
     <p class="sub">Lệnh do bot gửi (khớp ở close nến báo), 3 phần chốt lời 1R / 4R / 8R tính riêng rồi cộng theo R. <span id="zzUpd"></span></p>
     <div class="cards" id="zzCards"></div>
+    <h3>Vùng canh khung lớn</h3>
+    <p class="sub">Mỗi phương pháp (PP) của Structure Breakout, UltraVol, Elliott có vùng canh ở H4 và D. Chọn khung lớn, PP, chiều để xem vùng và các tín hiệu khung nhỏ cùng chiều (M15 ← H4, H1 ← D).</p>
+    <div class="row" id="zoneTf"></div>
+    <div class="row" id="zonePp"></div>
+    <div class="row" id="zoneSide"></div>
+    <div id="zoneList"></div>
     <h3>Theo thị trường · khung</h3>
     <div class="scroll"><table id="zzSum"></table></div>
     <h3>Theo phương pháp</h3>
@@ -556,8 +568,43 @@ document.addEventListener("visibilitychange", () => { if (!document.hidden) refr
       <b>${esc(o.symbol)}</b><span>${esc(o.strategy || "")} ${esc(o.method || "")} · vào ${fmtP(o.fill)} · SL ${fmtP(o.sl)}</span>
       <span class="muted">${esc(o.tf)}</span></li>`).join("") : '<li class="empty">Chưa có tín hiệu.</li>';
   }
+
+  const zf = {tf: null, pp: "Tất cả", side: "Tất cả", all: false};
+  function chips(id, items, cur, on){
+    $z(id).innerHTML = items.map(([k, label]) => `<button type="button" aria-pressed="${k === cur}" data-k="${esc(k)}">${esc(label)}</button>`).join("");
+    $z(id).querySelectorAll("button").forEach(b => b.onclick = () => on(b.dataset.k));
+  }
+  function renderZones(){
+    const zones = data.zones || [];
+    if (!zones.length){ $z("zoneTf").innerHTML = $z("zonePp").innerHTML = $z("zoneSide").innerHTML = ""; $z("zoneList").innerHTML = '<div class="zone"><div class="none">Chưa có vùng canh khung lớn.</div></div>'; return; }
+    const tfs = ["H4", "D"].filter(t => zones.some(z => z.tf === t));
+    if (!zf.tf || !tfs.includes(zf.tf)) zf.tf = tfs[0] || "H4";
+    const inTf = zones.filter(z => z.tf === zf.tf);
+    const pps = [...new Set(inTf.map(z => z.pp))].sort();
+    if (zf.pp !== "Tất cả" && !pps.includes(zf.pp)) zf.pp = "Tất cả";
+    chips("zoneTf", tfs.map(t => [t, "Khung lớn " + t]), zf.tf, k => { zf.tf = k; renderZones(); });
+    chips("zonePp", [["Tất cả", "Tất cả PP"], ...pps.map(k => [k, k.replace(":", " · ")])], zf.pp, k => { zf.pp = k; renderZones(); });
+    chips("zoneSide", [["Tất cả", "Cả hai chiều"], ["BUY", "▲ UP (Buy)"], ["SELL", "▼ DOWN (Sell)"], ["all", zf.all ? "Ẩn vùng đã hết hiệu lực" : "Cả vùng đã hết hiệu lực"]],
+      zf.side, k => { if (k === "all") zf.all = !zf.all; else zf.side = k; renderZones(); });
+    const stTxt = {active: "đang hiệu lực", sl: "đã chạm SL", tp: "đã chạm TP", opposite: "có vùng ngược chiều", replaced: "bị thay", pending: "chờ"};
+    const rows = inTf.filter(z => (zf.pp === "Tất cả" || z.pp === zf.pp) && (zf.side === "Tất cả" || z.side === zf.side) && (zf.all || z.status === "active"))
+      .sort((a, b) => String(b.start).localeCompare(String(a.start))).slice(0, 60);
+    $z("zoneList").innerHTML = rows.length ? rows.map(z => {
+      const subs = data.orders.filter(o => o.market === z.market && o.symbol === z.symbol && o.zone_pp === z.pp && o.zone_sig_time === z.time && o.side === z.side);
+      const body = subs.length ? `<div class="scroll" style="border:0;border-radius:0;margin:0"><table><tr><th>Thời điểm (GMT+7)</th><th>Khung</th><th>Strategy</th><th>PP</th><th>Lệnh</th><th>Khớp</th><th>SL</th><th>Trạng thái</th><th>Tổng</th></tr>` +
+        subs.map(o => `<tr><td>${fmtT(o.time)}</td><td>${esc(o.tf)}</td><td>${esc(o.strategy)}</td><td>${esc(o.method)}</td><td class="${o.side === "BUY" ? "pos" : "neg"}">${o.side}</td><td>${fmtP(o.fill)}</td><td>${fmtP(o.sl)}</td>
+          <td>${o.status === "closed" ? "Đã đóng" : "Đang mở"}</td><td>${fmtR(o.r)}</td></tr>`).join("") + "</table></div>"
+        : '<div class="none">Chưa có tín hiệu khung nhỏ.</div>';
+      return `<div class="zone"><div class="zone-h"><b>${esc(z.symbol)}</b><span>${esc(z.tf)} · ${esc(z.strategy)} · ${esc(z.method)}</span>
+        <span class="${z.side === "BUY" ? "pos" : "neg"}">${z.side === "BUY" ? "▲ UP" : "▼ DOWN"}</span>
+        <span class="lv">từ ${fmtT(z.start)} · Entry ${fmtP(z.entry)} · SL ${fmtP(z.sl)}${z.risk_pct != null ? " (" + z.risk_pct + "%)" : ""} · TP ${fmtP(z.tp)}</span>
+        <span class="tag2">${stTxt[z.status] || esc(z.status)}</span>${z.direct ? '<span class="tag2">SL nhỏ: vào lệnh trực tiếp</span>' : ""}
+        <span class="tag2">${subs.length} tín hiệu khung nhỏ</span></div>${body}</div>`;
+    }).join("") : '<div class="zone"><div class="none">Không có vùng nào khớp bộ lọc.</div></div>';
+  }
   function render(){
     renderFeed();
+    renderZones();
     const t = data.totals || {orders: 0, open: 0, closed: 0, win_rate: null, r_total: 0, r_avg: null};
     $z("zzUpd").textContent = "Cập nhật " + fmtT(data.updated) + ".";
     $z("zzCards").innerHTML = [["Tổng lệnh", t.orders], ["Đang mở", t.open], ["Đã đóng", t.closed],
