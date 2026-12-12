@@ -192,8 +192,9 @@ footer{padding:36px 0 56px;color:var(--muted);font-size:.9rem;border-top:1px sol
     <div class="cards" id="cards"></div>
     <h3>Xu hướng đa khung</h3>
     <div class="scroll"><table id="tbl"></table></div>
-    <h3>Tín hiệu mới nhất</h3>
-    <ul class="feed" id="feed"></ul>
+    <h3>Tín hiệu mới nhất <span class="muted" style="font-weight:400;font-size:.8rem">lệnh bot vừa vào (data/zigzag.json, cập nhật mỗi giờ)</span></h3>
+    <ul class="feed" id="zzFeed"><li class="empty">Đang tải…</li></ul>
+    <ul class="feed" id="feed" hidden></ul>
     <details>
       <summary>Cách cập nhật dữ liệu</summary>
       <p class="muted">Mỗi thị trường đọc một file trong thư mục <code>data/</code>: <code>crypto.json</code>, <code>fx.json</code>, <code>us.json</code>, <code>vn.json</code>. Cron job ghi đè các file này rồi đẩy lên repo; trang tự tải lại mỗi 60 giây. Bỏ <code>"sample": true</code> khi dùng dữ liệu thật. Nếu không có <code>trend</code>, xu hướng từng khung được tính từ <code>spark</code> (mảng giá, cũ → mới).</p>
@@ -547,7 +548,16 @@ document.addEventListener("visibilitychange", () => { if (!document.hidden) refr
         <td>${o.tp.map(fmtP).join(" / ")}</td><td>${o.status === "closed" ? "Đã đóng " + fmtT(o.closed_at) : "Đang mở"}</td>
         <td>${legsText(o)}</td><td>${fmtR(o.r)}</td></tr>`).join("");
   }
+  function renderFeed(){
+    const rows = [...data.orders].sort((a, b) => String(b.time).localeCompare(String(a.time))).slice(0, 15);
+    const hm = t => new Date(t).toLocaleString("vi-VN", {timeZone: "Asia/Ho_Chi_Minh", hour12: false, day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit"});
+    $z("zzFeed").innerHTML = rows.length ? rows.map(o => `<li><time>${hm(o.time)}</time>
+      <span class="b ${o.side === "BUY" ? "up" : "dn"}">${o.side === "BUY" ? "▲ Buy" : "▼ Sell"}</span>
+      <b>${esc(o.symbol)}</b><span>${esc(o.strategy || "")} ${esc(o.method || "")} · vào ${fmtP(o.fill)} · SL ${fmtP(o.sl)}</span>
+      <span class="muted">${esc(o.tf)}</span></li>`).join("") : '<li class="empty">Chưa có tín hiệu.</li>';
+  }
   function render(){
+    renderFeed();
     const t = data.totals || {orders: 0, open: 0, closed: 0, win_rate: null, r_total: 0, r_avg: null};
     $z("zzUpd").textContent = "Cập nhật " + fmtT(data.updated) + ".";
     $z("zzCards").innerHTML = [["Tổng lệnh", t.orders], ["Đang mở", t.open], ["Đã đóng", t.closed],
@@ -565,6 +575,7 @@ document.addEventListener("visibilitychange", () => { if (!document.hidden) refr
       render();
     } catch (e) {
       $z("zzUpd").textContent = "Chưa có dữ liệu (data/zigzag.json).";
+      $z("zzFeed").innerHTML = '<li class="empty">Chưa có dữ liệu (data/zigzag.json).</li>';
     }
   }
   load();
