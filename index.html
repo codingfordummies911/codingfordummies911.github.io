@@ -115,6 +115,8 @@ footer{padding:36px 0 56px;color:var(--muted);font-size:.9rem;border-top:1px sol
 #hub .chip{padding:7px 16px;border:1px solid var(--line);background:var(--surface);border-radius:999px;font-weight:500}
 #hub .chip[aria-selected="true"],#hub .chip[aria-pressed="true"]{background:var(--tg);border-color:var(--tg);color:#fff;font-weight:700}
 #hub .muted{color:var(--muted);font-size:.85rem}
+#hub select{font:inherit;font-size:.9rem;color:var(--ink);background:var(--surface);border:1px solid var(--line);border-radius:999px;padding:7px 14px}
+#zzFeedFilter .chip{padding:5px 14px;font-size:.85rem}
 #hub .cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:12px;margin:14px 0}
 #hub .card{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:16px 18px}
 #hub .card h2{font-size:.82rem;font-weight:500;color:var(--muted);margin:0 0 6px;letter-spacing:0}
@@ -228,6 +230,7 @@ footer{padding:36px 0 56px;color:var(--muted);font-size:.9rem;border-top:1px sol
     <h3>Xu hướng đa khung</h3>
     <div class="scroll"><table id="tbl"></table></div>
     <h3>Tín hiệu mới nhất <span class="muted" style="font-weight:400;font-size:.8rem">lệnh bot vừa vào (data/zigzag.json, cập nhật mỗi giờ)</span></h3>
+    <div class="row" id="zzFeedFilter"></div>
     <ul class="feed" id="zzFeed"><li class="empty">Đang tải…</li></ul>
     <ul class="feed" id="feed" hidden></ul>
     <details>
@@ -575,6 +578,7 @@ document.addEventListener("visibilitychange", () => { if (!document.hidden) refr
   const PAGE = 20;
   const MK = {crypto: "Crypto", fx: "Forex", us: "US", vn: "VN"};
   const view = {tab: "orders", market: "all", state: "all", shown: PAGE, zoneTf: "", zoneMarket: "all", zonePp: "all", zoneSide: "all", zoneAll: false, zoneSub: false, zoneShown: PAGE};
+  const feed = {market: "all", tf: "all", side: "all", method: "all", shown: 8};
   const open = new Set();                       // giữ các dòng đang mở khi trang tự tải lại
   const hm = t => t ? new Date(t).toLocaleString("vi-VN", {timeZone: "Asia/Ho_Chi_Minh", hour12: false, day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit"}).replace(/^(\S+)\s(\S+)$/, "$1 $2") : "–";
   const sideIcon = s => `<span class="side ${s === "BUY" ? "pos" : "neg"}" title="${s}">${s === "BUY" ? "▲" : "▼"}</span>`;
@@ -694,13 +698,41 @@ document.addEventListener("visibilitychange", () => { if (!document.hidden) refr
     if (k) e.target.open ? open.add(k) : open.delete(k);
   }, true);
 
+  /* Tín hiệu mới nhất (trong Trading Hub): lọc theo thị trường, khung, chiều, phương pháp */
+  const methodKey = o => `${o.strategy || ""} · ${o.method || ""}`;
   function renderFeed(){
-    const rows = [...data.orders].sort((a, b) => String(b.time).localeCompare(String(a.time))).slice(0, 8);
-    $z("zzFeed").innerHTML = rows.length ? rows.map(o => `<li><time>${hm(o.time)}</time>
+    const inMarket = data.orders.filter(o => feed.market === "all" || o.market === feed.market);
+    const tfs = [...new Set(inMarket.map(o => o.tf))].sort();
+    if (feed.tf !== "all" && !tfs.includes(feed.tf)) feed.tf = "all";
+    const methods = [...new Set(inMarket.map(methodKey))].sort();
+    if (feed.method !== "all" && !methods.includes(feed.method)) feed.method = "all";
+    const chip = (items, field) => items.map(([k, l]) => `<button type="button" class="chip" aria-pressed="${k === feed[field]}" data-ff="${field}" data-k="${esc(k)}">${esc(l)}</button>`).join("");
+    $z("zzFeedFilter").innerHTML = chip([["all", "Tất cả"], ["crypto", "Coin"], ["fx", "FX"], ["us", "CK Mỹ"], ["vn", "CK Việt"]], "market") +
+      `<span style="flex-basis:100%;height:0"></span>` + chip([["all", "Mọi khung"], ...tfs.map(t => [t, t])], "tf") + `<span class="muted">·</span>` +
+      chip([["all", "Hai chiều"], ["BUY", "▲ Buy"], ["SELL", "▼ Sell"]], "side") +
+      `<select aria-label="Phương pháp" data-ff="method">` + [["all", "Tất cả phương pháp"], ...methods.map(k => [k, k])]
+        .map(([k, l]) => `<option value="${esc(k)}"${k === feed.method ? " selected" : ""}>${esc(l)}</option>`).join("") + `</select>`;
+    const rows = inMarket.filter(o => (feed.tf === "all" || o.tf === feed.tf) && (feed.side === "all" || o.side === feed.side)
+        && (feed.method === "all" || methodKey(o) === feed.method))
+      .sort((a, b) => String(b.time).localeCompare(String(a.time)));
+    const rest = rows.length - feed.shown;
+    $z("zzFeed").innerHTML = (rows.length ? rows.slice(0, feed.shown).map(o => `<li><time>${hm(o.time)}</time>
       <span class="b ${o.side === "BUY" ? "up" : "dn"}">${o.side === "BUY" ? "▲ Buy" : "▼ Sell"}</span>
       <b>${esc(o.symbol)}</b><span>${esc(o.strategy || "")} ${esc(o.method || "")} · vào ${fmtP(o.fill)} · SL ${fmtP(o.sl)}</span>
-      <span class="muted">${esc(o.tf)}</span></li>`).join("") : '<li class="empty">Chưa có tín hiệu.</li>';
+      <span class="muted">${esc(o.tf)}</span></li>`).join("") : '<li class="empty">Không có tín hiệu khớp bộ lọc.</li>') +
+      (rest > 0 ? `<li><button type="button" class="chip" data-ff="more">Xem thêm (còn ${rest})</button></li>` : "");
   }
+
+  function setFeed(field, value){
+    if (field === "more") feed.shown += PAGE;
+    else { feed[field] = value; feed.shown = 8; }
+    renderFeed();
+  }
+  ["zzFeedFilter", "zzFeed"].forEach(id => $z(id).addEventListener("click", e => {
+    const b = e.target.closest("button[data-ff]");
+    if (b && data) setFeed(b.dataset.ff, b.dataset.k);
+  }));
+  $z("zzFeedFilter").addEventListener("change", e => setFeed(e.target.dataset.ff, e.target.value));
 
   function render(){
     renderFeed();
