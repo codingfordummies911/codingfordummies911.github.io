@@ -574,7 +574,7 @@ document.addEventListener("visibilitychange", () => { if (!document.hidden) refr
   let data = null;
   const PAGE = 20;
   const MK = {crypto: "Crypto", fx: "Forex", us: "US", vn: "VN"};
-  const view = {tab: "orders", market: "all", state: "all", shown: PAGE, zoneTf: "", zonePp: "all", zoneSide: "all", zoneAll: false, zoneSub: false, zoneShown: PAGE};
+  const view = {tab: "orders", market: "all", state: "all", shown: PAGE, zoneTf: "", zoneMarket: "all", zonePp: "all", zoneSide: "all", zoneAll: false, zoneSub: false, zoneShown: PAGE};
   const open = new Set();                       // giữ các dòng đang mở khi trang tự tải lại
   const hm = t => t ? new Date(t).toLocaleString("vi-VN", {timeZone: "Asia/Ho_Chi_Minh", hour12: false, day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit"}).replace(/^(\S+)\s(\S+)$/, "$1 $2") : "–";
   const sideIcon = s => `<span class="side ${s === "BUY" ? "pos" : "neg"}" title="${s}">${s === "BUY" ? "▲" : "▼"}</span>`;
@@ -640,10 +640,11 @@ document.addEventListener("visibilitychange", () => { if (!document.hidden) refr
     if (!zones.length){ $z("zoneFilter").innerHTML = ""; $z("zoneList").innerHTML = '<div class="list"><div class="none">Chưa có vùng canh khung lớn.</div></div>'; return; }
     const tfs = ["H4", "D"].filter(t => zones.some(z => z.tf === t));
     if (!tfs.includes(view.zoneTf)) view.zoneTf = tfs[0] || "H4";
-    const inTf = zones.filter(z => z.tf === view.zoneTf);
+    const inTf = zones.filter(z => z.tf === view.zoneTf && (view.zoneMarket === "all" || z.market === view.zoneMarket));
     const pps = [...new Set(inTf.map(z => z.pp))].sort();
     if (view.zonePp !== "all" && !pps.includes(view.zonePp)) view.zonePp = "all";
-    $z("zoneFilter").innerHTML = chips(tfs.map(t => [t, t]), view.zoneTf, "zoneTf") + `<span class="muted">·</span>` +
+    $z("zoneFilter").innerHTML = chips([["all", "Tất cả"], ["crypto", "Coin"], ["fx", "FX"], ["us", "CK Mỹ"], ["vn", "CK Việt"]], view.zoneMarket, "zoneMarket") +
+      `<span style="flex-basis:100%;height:0"></span>` + chips(tfs.map(t => [t, t]), view.zoneTf, "zoneTf") + `<span class="muted">·</span>` +
       chips([["all", "Hai chiều"], ["BUY", "▲ Buy"], ["SELL", "▼ Sell"]], view.zoneSide, "zoneSide") +
       `<select aria-label="Phương pháp" data-f="zonePp">` + [["all", "Tất cả phương pháp"], ...pps.map(k => [k, k.replace(":", " · ")])]
         .map(([k, l]) => `<option value="${esc(k)}"${k === view.zonePp ? " selected" : ""}>${esc(l)}</option>`).join("") + `</select>` +
