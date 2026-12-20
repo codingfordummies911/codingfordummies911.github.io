@@ -106,9 +106,9 @@ footer{padding:36px 0 56px;color:var(--muted);font-size:.9rem;border-top:1px sol
 }
 
 /* ===== Trading Hub ===== */
-#hub{--up:#0f7a55;--upb:#d9f3e8;--dn:#b8322e;--dnb:#fde3e1;--sd:#7d6416;--sdb:#f8eccb}
-@media (prefers-color-scheme: dark){:root:not([data-theme="light"]) #hub{--up:#4fd69f;--upb:#12392f;--dn:#ff8a84;--dnb:#43201f;--sd:#e8c25a;--sdb:#3a3216}}
-:root[data-theme="dark"] #hub{--up:#4fd69f;--upb:#12392f;--dn:#ff8a84;--dnb:#43201f;--sd:#e8c25a;--sdb:#3a3216}
+#hub,#zz{--up:#0f7a55;--upb:#d9f3e8;--dn:#b8322e;--dnb:#fde3e1;--sd:#7d6416;--sdb:#f8eccb}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]) #hub,#zz{--up:#4fd69f;--upb:#12392f;--dn:#ff8a84;--dnb:#43201f;--sd:#e8c25a;--sdb:#3a3216}}
+:root[data-theme="dark"] #hub,#zz{--up:#4fd69f;--upb:#12392f;--dn:#ff8a84;--dnb:#43201f;--sd:#e8c25a;--sdb:#3a3216}
 #hub .tag{font-size:.75rem;padding:2px 10px;border-radius:999px;background:var(--sdb);color:var(--sd);font-weight:700;margin-left:8px;vertical-align:middle;letter-spacing:0}
 #hub .row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:0 0 8px}
 #hub button{font:inherit;color:inherit;cursor:pointer}
@@ -146,17 +146,46 @@ footer{padding:36px 0 56px;color:var(--muted);font-size:.9rem;border-top:1px sol
 #zz th,#zz td{padding:9px 12px;text-align:left;border-bottom:1px solid var(--line);white-space:nowrap}
 #zz th{font-size:.78rem;font-weight:500;color:var(--muted)}
 #zz tr:last-child td{border-bottom:0}
-#zz .zone{background:var(--surface);border:1px solid var(--line);border-radius:14px;margin:0 0 12px;overflow:hidden}
-#zz .zone-h{display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center;padding:11px 16px;border-bottom:1px solid var(--line);font-size:.92rem}
-#zz .zone-h .lv{color:var(--muted);font-size:.82rem}
-#zz .zone-h .tag2{border:1px solid var(--line);border-radius:999px;padding:1px 9px;font-size:.78rem;color:var(--muted)}
-#zz .zone table{min-width:0}
-#zz .zone .none{padding:10px 16px;color:var(--muted);font-size:.88rem}
 #zz .pos{color:var(--up)}#zz .neg{color:var(--dn)}#zz .muted{color:var(--muted)}
-#zz .row{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 10px}
-#zz .row button{border:1px solid var(--line);background:var(--surface);color:var(--ink);border-radius:999px;padding:5px 14px;
+#zz .row{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 10px;align-items:center}
+#zz .row button,#zz .more{border:1px solid var(--line);background:var(--surface);color:var(--ink);border-radius:999px;padding:5px 14px;
   font:inherit;font-size:.85rem;cursor:pointer}
-#zz .row button[aria-pressed="true"]{background:var(--tg);border-color:var(--tg);color:#fff}
+#zz .row button[aria-pressed="true"],#zz .row button[aria-selected="true"]{background:var(--tg);border-color:var(--tg);color:#fff}
+#zz .tabs{border-bottom:1px solid var(--line);padding-bottom:10px;margin:18px 0 12px}
+#zz .tabs button{font-weight:700;font-size:.95rem}
+#zz select{font:inherit;font-size:.85rem;color:var(--ink);background:var(--surface);border:1px solid var(--line);border-radius:999px;padding:5px 12px}
+#zz .list{background:var(--surface);border:1px solid var(--line);border-radius:14px;overflow:hidden;margin:0 0 12px}
+#zz .item{border-bottom:1px solid var(--line)}
+#zz .item:last-child{border-bottom:0}
+#zz .item summary{display:grid;grid-template-columns:88px minmax(0,1fr) auto 64px;gap:4px 12px;align-items:center;padding:9px 14px;cursor:pointer;list-style:none;font-size:.9rem}
+#zz .item summary::-webkit-details-marker{display:none}
+#zz .item summary:hover,#zz .item[open] summary{background:color-mix(in srgb,var(--tg) 7%,transparent)}
+#zz .item .when{color:var(--muted);font-size:.8rem;font-variant-numeric:tabular-nums}
+#zz .item .what{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#zz .item .what small{color:var(--muted);margin-left:6px}
+#zz .item .end{text-align:right;font-weight:700;font-variant-numeric:tabular-nums}
+#zz .side{display:inline-block;width:18px;font-weight:700}
+#zz .legs{display:flex;gap:4px}
+#zz .leg{min-width:34px;text-align:center;border-radius:6px;font-size:.74rem;font-weight:700;padding:1px 5px;border:1px solid var(--line);color:var(--muted)}
+#zz .leg.win{background:var(--up);border-color:var(--up);color:var(--surface)}
+#zz .leg.loss{background:var(--dn);border-color:var(--dn);color:var(--surface)}
+#zz .leg.flat{background:var(--line);color:var(--ink)}
+#zz .detail{padding:10px 14px 12px;border-top:1px dashed var(--line);font-size:.86rem}
+#zz .kv{display:flex;flex-wrap:wrap;gap:4px 18px;margin:0 0 8px;color:var(--muted)}
+#zz .kv b{color:var(--ink);font-weight:500}
+#zz .detail .scroll{margin:0;border-radius:10px}
+#zz .detail table{min-width:0;font-size:.84rem}
+#zz .none{padding:12px 14px;color:var(--muted);font-size:.88rem}
+@media (max-width:640px){
+  #zz .cards{grid-template-columns:repeat(3,1fr);gap:8px}
+  #zz .card{padding:8px 10px}
+  #zz .card b{font-size:1.05rem}
+  #zz .item summary{grid-template-columns:minmax(0,1fr) auto}
+  #zz .item .what{grid-column:1;grid-row:1}
+  #zz .item .end{grid-column:2;grid-row:1}
+  #zz .item .legs{grid-column:1;grid-row:2}
+  #zz .item .when{grid-column:2;grid-row:2;text-align:right}
+}
 #hub .feed time{color:var(--muted);font-variant-numeric:tabular-nums;font-size:.82rem;min-width:44px}
 #hub details{margin:22px 0 0;background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:12px 18px}
 #hub summary{cursor:pointer;font-weight:700}
@@ -213,22 +242,26 @@ footer{padding:36px 0 56px;color:var(--muted);font-size:.9rem;border-top:1px sol
   </section>
 
   <section id="zz">
-    <h2>Kết quả lệnh Structure Breakout</h2>
-    <p class="sub">Lệnh do bot gửi (khớp ở close nến báo), 3 phần chốt lời 1R / 4R / 8R tính riêng rồi cộng theo R. <span id="zzUpd"></span></p>
+    <h2>Kết quả lệnh của bot</h2>
+    <p class="sub">Lệnh khớp ở close nến báo, chia nhiều phần chốt lời. Mỗi phần rủi ro 1R, nên tổng R của một lệnh là tổng các phần (lệnh 4 phần thua trọn là -4R). <span id="zzUpd"></span></p>
     <div class="cards" id="zzCards"></div>
-    <h3>Vùng canh khung lớn</h3>
-    <p class="sub">Mỗi phương pháp (PP) của Structure Breakout, UltraVol, Elliott có vùng canh ở H4 và D. Chọn khung lớn, PP, chiều để xem vùng và các tín hiệu khung nhỏ cùng chiều (M15 ← H4, H1 ← D).</p>
-    <div class="row" id="zoneTf"></div>
-    <div class="row" id="zonePp"></div>
-    <div class="row" id="zoneSide"></div>
-    <div id="zoneList"></div>
-    <h3>Theo thị trường · khung</h3>
-    <div class="scroll"><table id="zzSum"></table></div>
-    <h3>Theo phương pháp</h3>
-    <div class="scroll"><table id="zzMeth"></table></div>
-    <h3>Lệnh gần nhất</h3>
-    <div class="row" id="zzFilter"></div>
-    <div class="scroll"><table id="zzOrders"></table></div>
+    <div class="row tabs" id="zzTabs" role="tablist"></div>
+
+    <div id="tab-orders">
+      <div class="row" id="zzFilter"></div>
+      <div id="zzOrders"></div>
+    </div>
+    <div id="tab-zones" hidden>
+      <p class="sub">Vùng canh H4 / D theo phương pháp; bấm vào một vùng để xem mức giá và các tín hiệu khung nhỏ cùng chiều (M15 ← H4, H1 ← D).</p>
+      <div class="row" id="zoneFilter"></div>
+      <div id="zoneList"></div>
+    </div>
+    <div id="tab-stats" hidden>
+      <h3>Theo thị trường · khung</h3>
+      <div class="scroll"><table id="zzSum"></table></div>
+      <h3>Theo phương pháp</h3>
+      <div class="scroll"><table id="zzMeth"></table></div>
+    </div>
   </section>
 
   <section id="bot">
@@ -538,81 +571,146 @@ document.addEventListener("visibilitychange", () => { if (!document.hidden) refr
   const fmtT = t => t ? new Date(t).toLocaleString("vi-VN", {timeZone: "Asia/Ho_Chi_Minh", hour12: false,
     day: "2-digit", month: "2-digit", year: "2-digit", hour: "2-digit", minute: "2-digit"}) : "–";
   const pct = v => v == null ? "–" : v + "%";
-  let data = null, filter = "Tất cả";
+  let data = null;
+  const PAGE = 20;
+  const MK = {crypto: "Crypto", fx: "Forex", us: "US", vn: "VN"};
+  const view = {tab: "orders", market: "all", state: "all", shown: PAGE, zoneTf: "", zonePp: "all", zoneSide: "all", zoneAll: false, zoneSub: false, zoneShown: PAGE};
+  const open = new Set();                       // giữ các dòng đang mở khi trang tự tải lại
+  const hm = t => t ? new Date(t).toLocaleString("vi-VN", {timeZone: "Asia/Ho_Chi_Minh", hour12: false, day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit"}).replace(/^(\S+)\s(\S+)$/, "$1 $2") : "–";
+  const sideIcon = s => `<span class="side ${s === "BUY" ? "pos" : "neg"}" title="${s}">${s === "BUY" ? "▲" : "▼"}</span>`;
+
   function sumTable(rows, first){
-    const head = `<tr><th>${first}</th><th>Lệnh</th><th>Đang mở</th><th>Đóng</th><th>Thắng</th><th>TP1</th><th>TP2</th><th>TP3</th><th>SL</th><th>Tổng R</th><th>R / lệnh đóng</th></tr>`;
+    const head = `<tr><th>${first}</th><th>Lệnh</th><th>Đang mở</th><th>Đóng</th><th>Thắng</th><th>TP1</th><th>TP2</th><th>TP3</th><th>TP4</th><th>SL</th><th>Tổng R</th><th>R / lệnh đóng</th></tr>`;
     return head + rows.map(g => `<tr><td>${esc(g.group)}</td><td>${g.orders}</td><td>${g.open}</td><td>${g.closed}</td>
-      <td>${pct(g.win_rate)}</td><td>${g.tp1}</td><td>${g.tp2}</td><td>${g.tp3}</td><td>${g.sl}</td><td>${fmtR(g.r_total)}</td>
+      <td>${pct(g.win_rate)}</td><td>${g.tp1}</td><td>${g.tp2}</td><td>${g.tp3}</td><td>${g.tp4 ?? 0}</td><td>${g.sl}</td><td>${fmtR(g.r_total)}</td>
       <td>${fmtR(g.r_avg)}</td></tr>`).join("");
   }
-  function legsText(o){
-    if (!o.legs.length) return '<span class="muted">chưa phần nào đóng</span>';
-    return o.legs.map(z => `${esc(z.label)} ${fmtR(z.r)}`).join(" · ");
+
+  /* Mỗi phần của lệnh: mức TP tính theo R từ chính giá trong lệnh, kèm kết quả nếu đã đóng */
+  function legsOf(o){
+    const risk = Math.abs(o.entry - o.sl);
+    const n = Math.max(o.tp.length, ...o.legs.map(z => z.leg), o.strategy === "Elliott" ? 4 : 0);
+    return Array.from({length: n}, (_, i) => {
+      const tp = o.tp[i], done = o.legs.find(z => z.leg === i + 1);
+      const target = tp != null && risk ? +(Math.abs(tp - o.entry) / risk).toFixed(1) : null;
+      const cls = !done ? "" : done.r > 0.05 ? "win" : done.r < -0.05 ? "loss" : "flat";
+      return {no: i + 1, tp, target, done, cls};
+    });
   }
+  const legChips = o => `<span class="legs">` + legsOf(o).map(l =>
+    `<span class="leg ${l.cls}" title="Phần ${l.no}: ${l.target == null ? "không có TP cố định" : "TP " + l.target + "R"}${l.done ? " · " + esc(l.done.label) : " · đang mở"}">${l.target == null ? "mở" : l.target + "R"}</span>`).join("") + `</span>`;
+
+  function orderDetail(o){
+    return `<div class="kv"><span>Strategy <b>${esc(o.strategy)} · ${esc(o.method)}</b></span><span>Khớp <b>${fmtP(o.fill)}</b></span>` +
+      (o.entry !== o.fill ? `<span>Entry tính R <b>${fmtP(o.entry)}</b></span>` : "") +
+      `<span>SL <b>${fmtP(o.sl)}</b></span>${o.zone_tf ? `<span>Vùng canh <b>${esc(o.zone_tf)}</b></span>` : ""}
+       <span>${o.status === "closed" ? "Đóng <b>" + hm(o.closed_at) + "</b>" : "<b>Đang mở</b>"}</span></div>
+      <div class="scroll"><table><tr><th>Phần</th><th>Mục tiêu</th><th>Giá TP</th><th>Kết quả</th><th>Giá thoát</th><th>Lúc thoát</th><th>R</th></tr>` +
+      legsOf(o).map(l => `<tr><td>#${l.no}</td><td>${l.target == null ? "mở" : l.target + "R"}</td><td>${fmtP(l.tp)}</td>
+        <td>${l.done ? esc(l.done.label) : '<span class="muted">đang mở</span>'}</td><td>${fmtP(l.done?.price)}</td>
+        <td>${l.done ? hm(l.done.time) : "–"}</td><td>${l.done ? fmtR(l.done.r) : "–"}</td></tr>`).join("") + "</table></div>";
+  }
+
+  const item = (key, head, body) => `<details class="item" data-key="${esc(key)}"${open.has(key) ? " open" : ""}><summary>${head}</summary><div class="detail">${body}</div></details>`;
+  const orderKey = o => ["o", o.market, o.symbol, o.tf, o.strategy, o.side, o.time].join("|");
+
+  function chips(items, cur, field){
+    return items.map(([k, label]) => `<button type="button" aria-pressed="${k === cur}" data-f="${field}" data-k="${esc(k)}">${esc(label)}</button>`).join("");
+  }
+  const moreBtn = (rest, field) => rest > 0 ? `<button type="button" class="more" data-more="${field}">Xem thêm (còn ${rest})</button>` : "";
+
   function renderOrders(){
-    const mk = ["Tất cả", ...new Set(data.orders.map(o => o.market))];
-    $z("zzFilter").innerHTML = mk.map(m => `<button type="button" aria-pressed="${m === filter}" data-m="${esc(m)}">${esc({crypto:"Crypto", fx:"Forex", us:"US", vn:"VN"}[m] || m)}</button>`).join("");
-    $z("zzFilter").querySelectorAll("button").forEach(b => b.onclick = () => { filter = b.dataset.m; renderOrders(); });
-    const rows = data.orders.filter(o => filter === "Tất cả" || o.market === filter).slice(0, 150);
-    $z("zzOrders").innerHTML = `<tr><th>Thời điểm (GMT+7)</th><th>Mã</th><th>Khung</th><th>Lệnh</th><th>Phương pháp</th><th>Khớp</th><th>SL</th><th>TP1 / TP2 / TP3</th><th>Trạng thái</th><th>Các phần đã đóng</th><th>Tổng</th></tr>` +
-      rows.map(o => `<tr><td>${fmtT(o.time)}</td><td><b>${esc(o.symbol)}</b></td><td>${esc(o.tf)}${o.zone_tf ? ` <span class="muted">(vùng ${esc(o.zone_tf)})</span>` : ""}</td>
-        <td class="${o.side === "BUY" ? "pos" : "neg"}">${o.side}</td><td>${esc(o.method)}</td><td>${fmtP(o.fill)}</td><td>${fmtP(o.sl)}</td>
-        <td>${o.tp.map(fmtP).join(" / ")}</td><td>${o.status === "closed" ? "Đã đóng " + fmtT(o.closed_at) : "Đang mở"}</td>
-        <td>${legsText(o)}</td><td>${fmtR(o.r)}</td></tr>`).join("");
+    const markets = [...new Set(data.orders.map(o => o.market))];
+    $z("zzFilter").innerHTML = chips([["all", "Tất cả"], ...markets.map(m => [m, MK[m] || m])], view.market, "market") +
+      `<span class="muted">·</span>` + chips([["all", "Mọi trạng thái"], ["open", "Đang mở"], ["closed", "Đã đóng"]], view.state, "state");
+    const rows = data.orders.filter(o => (view.market === "all" || o.market === view.market) && (view.state === "all" || o.status === view.state));
+    $z("zzOrders").innerHTML = (rows.length ? `<div class="list">` + rows.slice(0, view.shown).map(o => item(orderKey(o),
+      `<span class="when">${hm(o.time)}</span>
+       <span class="what">${sideIcon(o.side)}<b>${esc(o.symbol)}</b><small>${esc(o.tf)} · ${esc(o.strategy)} ${esc(o.method)}</small></span>
+       ${legChips(o)}
+       <span class="end">${o.legs.length ? fmtR(o.r) : '<span class="muted">mở</span>'}</span>`, orderDetail(o))).join("") + "</div>"
+      : '<div class="list"><div class="none">Không có lệnh khớp bộ lọc.</div></div>') + moreBtn(rows.length - view.shown, "shown");
   }
+
+  const ST = {active: "đang hiệu lực", sl: "đã chạm SL", tp: "đã chạm TP", opposite: "có vùng ngược chiều", replaced: "bị thay", pending: "chờ"};
+  const subsOf = z => data.orders.filter(o => o.market === z.market && o.symbol === z.symbol && o.zone_pp === z.pp && o.zone_sig_time === z.time && o.side === z.side);
+
+  function renderZones(){
+    const zones = data.zones || [];
+    if (!zones.length){ $z("zoneFilter").innerHTML = ""; $z("zoneList").innerHTML = '<div class="list"><div class="none">Chưa có vùng canh khung lớn.</div></div>'; return; }
+    const tfs = ["H4", "D"].filter(t => zones.some(z => z.tf === t));
+    if (!tfs.includes(view.zoneTf)) view.zoneTf = tfs[0] || "H4";
+    const inTf = zones.filter(z => z.tf === view.zoneTf);
+    const pps = [...new Set(inTf.map(z => z.pp))].sort();
+    if (view.zonePp !== "all" && !pps.includes(view.zonePp)) view.zonePp = "all";
+    $z("zoneFilter").innerHTML = chips(tfs.map(t => [t, t]), view.zoneTf, "zoneTf") + `<span class="muted">·</span>` +
+      chips([["all", "Hai chiều"], ["BUY", "▲ Buy"], ["SELL", "▼ Sell"]], view.zoneSide, "zoneSide") +
+      `<select aria-label="Phương pháp" data-f="zonePp">` + [["all", "Tất cả phương pháp"], ...pps.map(k => [k, k.replace(":", " · ")])]
+        .map(([k, l]) => `<option value="${esc(k)}"${k === view.zonePp ? " selected" : ""}>${esc(l)}</option>`).join("") + `</select>` +
+      `<button type="button" aria-pressed="${view.zoneSub}" data-toggle="zoneSub">Có tín hiệu khung nhỏ</button>` +
+      `<button type="button" aria-pressed="${view.zoneAll}" data-toggle="zoneAll">Cả vùng hết hiệu lực</button>`;
+    const rows = inTf.filter(z => (view.zonePp === "all" || z.pp === view.zonePp) && (view.zoneSide === "all" || z.side === view.zoneSide)
+        && (view.zoneAll || z.status === "active") && (!view.zoneSub || subsOf(z).length))
+      .sort((a, b) => String(b.start).localeCompare(String(a.start)));
+    $z("zoneList").innerHTML = (rows.length ? `<div class="list">` + rows.slice(0, view.zoneShown).map(z => {
+      const subs = subsOf(z);
+      const body = `<div class="kv"><span>Entry <b>${fmtP(z.entry)}</b></span><span>SL <b>${fmtP(z.sl)}${z.risk_pct != null ? " (" + z.risk_pct + "%)" : ""}</b></span>
+          <span>TP <b>${fmtP(z.tp)}</b></span><span>Trạng thái <b>${ST[z.status] || esc(z.status)}</b></span>${z.direct ? "<span><b>SL nhỏ: vào lệnh trực tiếp</b></span>" : ""}</div>` +
+        (subs.length ? `<div class="scroll"><table><tr><th>Thời điểm</th><th>Khung</th><th>Strategy</th><th>Khớp</th><th>SL</th><th>Các phần</th><th>Tổng</th></tr>` +
+          subs.map(o => `<tr><td>${hm(o.time)}</td><td>${esc(o.tf)}</td><td>${esc(o.strategy)} ${esc(o.method)}</td><td>${fmtP(o.fill)}</td><td>${fmtP(o.sl)}</td>
+            <td>${legChips(o)}</td><td>${fmtR(o.r)}</td></tr>`).join("") + "</table></div>" : '<span class="muted">Chưa có tín hiệu khung nhỏ.</span>');
+      return item(["z", z.market, z.symbol, z.tf, z.pp, z.side, z.time].join("|"),
+        `<span class="when">${hm(z.start)}</span>
+         <span class="what">${sideIcon(z.side)}<b>${esc(z.symbol)}</b><small>${esc(z.strategy)} · ${esc(z.method)}${z.status === "active" ? "" : " · " + (ST[z.status] || esc(z.status))}</small></span>
+         <span class="legs">${subs.length ? `<span class="leg flat">${subs.length} tín hiệu</span>` : ""}</span>
+         <span class="end muted" title="Khoảng cách SL">${z.risk_pct != null ? (+z.risk_pct).toFixed(1) + "%" : "–"}</span>`, body);
+    }).join("") + "</div>" : '<div class="list"><div class="none">Không có vùng nào khớp bộ lọc.</div></div>') + moreBtn(rows.length - view.zoneShown, "zoneShown");
+  }
+
+  function renderTabs(){
+    const active = (data.zones || []).filter(z => z.status === "active").length;
+    $z("zzTabs").innerHTML = [["orders", `Lệnh (${data.orders.length})`], ["zones", `Vùng canh (${active})`], ["stats", "Thống kê"]]
+      .map(([k, l]) => `<button type="button" role="tab" aria-selected="${k === view.tab}" data-tab="${k}">${l}</button>`).join("");
+    ["orders", "zones", "stats"].forEach(k => { $z("tab-" + k).hidden = k !== view.tab; });
+  }
+
+  $z("zz").addEventListener("click", e => {
+    const b = e.target.closest("button");
+    if (!b || !data) return;
+    if (b.dataset.tab) view.tab = b.dataset.tab;
+    else if (b.dataset.f) view[b.dataset.f] = b.dataset.k;
+    else if (b.dataset.toggle) view[b.dataset.toggle] = !view[b.dataset.toggle];
+    else if (b.dataset.more) view[b.dataset.more] += PAGE;
+    else return;
+    if (b.dataset.f || b.dataset.toggle){ view.shown = view.zoneShown = PAGE; }
+    renderTabs(); renderOrders(); renderZones();
+  });
+  $z("zz").addEventListener("change", e => {
+    if (e.target.dataset.f){ view[e.target.dataset.f] = e.target.value; view.zoneShown = PAGE; renderZones(); }
+  });
+  $z("zz").addEventListener("toggle", e => {
+    const k = e.target.dataset?.key;
+    if (k) e.target.open ? open.add(k) : open.delete(k);
+  }, true);
+
   function renderFeed(){
-    const rows = [...data.orders].sort((a, b) => String(b.time).localeCompare(String(a.time))).slice(0, 15);
-    const hm = t => new Date(t).toLocaleString("vi-VN", {timeZone: "Asia/Ho_Chi_Minh", hour12: false, day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit"});
+    const rows = [...data.orders].sort((a, b) => String(b.time).localeCompare(String(a.time))).slice(0, 8);
     $z("zzFeed").innerHTML = rows.length ? rows.map(o => `<li><time>${hm(o.time)}</time>
       <span class="b ${o.side === "BUY" ? "up" : "dn"}">${o.side === "BUY" ? "▲ Buy" : "▼ Sell"}</span>
       <b>${esc(o.symbol)}</b><span>${esc(o.strategy || "")} ${esc(o.method || "")} · vào ${fmtP(o.fill)} · SL ${fmtP(o.sl)}</span>
       <span class="muted">${esc(o.tf)}</span></li>`).join("") : '<li class="empty">Chưa có tín hiệu.</li>';
   }
 
-  const zf = {tf: null, pp: "Tất cả", side: "Tất cả", all: false};
-  function chips(id, items, cur, on){
-    $z(id).innerHTML = items.map(([k, label]) => `<button type="button" aria-pressed="${k === cur}" data-k="${esc(k)}">${esc(label)}</button>`).join("");
-    $z(id).querySelectorAll("button").forEach(b => b.onclick = () => on(b.dataset.k));
-  }
-  function renderZones(){
-    const zones = data.zones || [];
-    if (!zones.length){ $z("zoneTf").innerHTML = $z("zonePp").innerHTML = $z("zoneSide").innerHTML = ""; $z("zoneList").innerHTML = '<div class="zone"><div class="none">Chưa có vùng canh khung lớn.</div></div>'; return; }
-    const tfs = ["H4", "D"].filter(t => zones.some(z => z.tf === t));
-    if (!zf.tf || !tfs.includes(zf.tf)) zf.tf = tfs[0] || "H4";
-    const inTf = zones.filter(z => z.tf === zf.tf);
-    const pps = [...new Set(inTf.map(z => z.pp))].sort();
-    if (zf.pp !== "Tất cả" && !pps.includes(zf.pp)) zf.pp = "Tất cả";
-    chips("zoneTf", tfs.map(t => [t, "Khung lớn " + t]), zf.tf, k => { zf.tf = k; renderZones(); });
-    chips("zonePp", [["Tất cả", "Tất cả PP"], ...pps.map(k => [k, k.replace(":", " · ")])], zf.pp, k => { zf.pp = k; renderZones(); });
-    chips("zoneSide", [["Tất cả", "Cả hai chiều"], ["BUY", "▲ UP (Buy)"], ["SELL", "▼ DOWN (Sell)"], ["all", zf.all ? "Ẩn vùng đã hết hiệu lực" : "Cả vùng đã hết hiệu lực"]],
-      zf.side, k => { if (k === "all") zf.all = !zf.all; else zf.side = k; renderZones(); });
-    const stTxt = {active: "đang hiệu lực", sl: "đã chạm SL", tp: "đã chạm TP", opposite: "có vùng ngược chiều", replaced: "bị thay", pending: "chờ"};
-    const rows = inTf.filter(z => (zf.pp === "Tất cả" || z.pp === zf.pp) && (zf.side === "Tất cả" || z.side === zf.side) && (zf.all || z.status === "active"))
-      .sort((a, b) => String(b.start).localeCompare(String(a.start))).slice(0, 60);
-    $z("zoneList").innerHTML = rows.length ? rows.map(z => {
-      const subs = data.orders.filter(o => o.market === z.market && o.symbol === z.symbol && o.zone_pp === z.pp && o.zone_sig_time === z.time && o.side === z.side);
-      const body = subs.length ? `<div class="scroll" style="border:0;border-radius:0;margin:0"><table><tr><th>Thời điểm (GMT+7)</th><th>Khung</th><th>Strategy</th><th>PP</th><th>Lệnh</th><th>Khớp</th><th>SL</th><th>Trạng thái</th><th>Tổng</th></tr>` +
-        subs.map(o => `<tr><td>${fmtT(o.time)}</td><td>${esc(o.tf)}</td><td>${esc(o.strategy)}</td><td>${esc(o.method)}</td><td class="${o.side === "BUY" ? "pos" : "neg"}">${o.side}</td><td>${fmtP(o.fill)}</td><td>${fmtP(o.sl)}</td>
-          <td>${o.status === "closed" ? "Đã đóng" : "Đang mở"}</td><td>${fmtR(o.r)}</td></tr>`).join("") + "</table></div>"
-        : '<div class="none">Chưa có tín hiệu khung nhỏ.</div>';
-      return `<div class="zone"><div class="zone-h"><b>${esc(z.symbol)}</b><span>${esc(z.tf)} · ${esc(z.strategy)} · ${esc(z.method)}</span>
-        <span class="${z.side === "BUY" ? "pos" : "neg"}">${z.side === "BUY" ? "▲ UP" : "▼ DOWN"}</span>
-        <span class="lv">từ ${fmtT(z.start)} · Entry ${fmtP(z.entry)} · SL ${fmtP(z.sl)}${z.risk_pct != null ? " (" + z.risk_pct + "%)" : ""} · TP ${fmtP(z.tp)}</span>
-        <span class="tag2">${stTxt[z.status] || esc(z.status)}</span>${z.direct ? '<span class="tag2">SL nhỏ: vào lệnh trực tiếp</span>' : ""}
-        <span class="tag2">${subs.length} tín hiệu khung nhỏ</span></div>${body}</div>`;
-    }).join("") : '<div class="zone"><div class="none">Không có vùng nào khớp bộ lọc.</div></div>';
-  }
   function render(){
     renderFeed();
-    renderZones();
     const t = data.totals || {orders: 0, open: 0, closed: 0, win_rate: null, r_total: 0, r_avg: null};
-    $z("zzUpd").textContent = "Cập nhật " + fmtT(data.updated) + ".";
+    $z("zzUpd").textContent = "Cập nhật " + fmtT(data.updated) + " (GMT+7).";
     $z("zzCards").innerHTML = [["Tổng lệnh", t.orders], ["Đang mở", t.open], ["Đã đóng", t.closed],
       ["Tỉ lệ thắng", pct(t.win_rate)], ["Tổng R", fmtR(t.r_total)], ["R / lệnh đóng", fmtR(t.r_avg)]]
       .map(([k, v]) => `<div class="card"><h4>${k}</h4><b>${v}</b></div>`).join("");
     $z("zzSum").innerHTML = sumTable(data.summary, "Thị trường · khung");
     $z("zzMeth").innerHTML = sumTable(data.methods, "Phương pháp");
-    renderOrders();
+    renderTabs(); renderOrders(); renderZones();
   }
   async function load(){
     try {
