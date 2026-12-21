@@ -153,6 +153,7 @@ footer{padding:36px 0 56px;color:var(--muted);font-size:.9rem;border-top:1px sol
 #zz .row button,#zz .more{border:1px solid var(--line);background:var(--surface);color:var(--ink);border-radius:999px;padding:5px 14px;
   font:inherit;font-size:.85rem;cursor:pointer}
 #zz .row button[aria-pressed="true"],#zz .row button[aria-selected="true"]{background:var(--tg);border-color:var(--tg);color:#fff}
+#zz .row button:disabled{opacity:.45;cursor:default}
 #zz .tabs{border-bottom:1px solid var(--line);padding-bottom:10px;margin:18px 0 12px}
 #zz .tabs button{font-weight:700;font-size:.95rem}
 #zz select{font:inherit;font-size:.85rem;color:var(--ink);background:var(--surface);border:1px solid var(--line);border-radius:999px;padding:5px 12px}
@@ -229,7 +230,7 @@ footer{padding:36px 0 56px;color:var(--muted);font-size:.9rem;border-top:1px sol
     <div class="cards" id="cards"></div>
     <h3>Xu hướng đa khung</h3>
     <div class="scroll"><table id="tbl"></table></div>
-    <h3>Tín hiệu mới nhất <span class="muted" style="font-weight:400;font-size:.8rem">lệnh bot vừa vào (data/zigzag.json, cập nhật mỗi giờ)</span></h3>
+    <h3>Tín hiệu mới nhất <span class="muted" style="font-weight:400;font-size:.8rem">lệnh bot vừa vào (ZigZag + SMC Breakout, data/zigzag.json và data/smc.json, cập nhật mỗi giờ)</span></h3>
     <div class="row" id="zzFeedFilter"></div>
     <ul class="feed" id="zzFeed"><li class="empty">Đang tải…</li></ul>
     <ul class="feed" id="feed" hidden></ul>
@@ -246,7 +247,8 @@ footer{padding:36px 0 56px;color:var(--muted);font-size:.9rem;border-top:1px sol
 
   <section id="zz">
     <h2>Kết quả lệnh của bot</h2>
-    <p class="sub">Lệnh khớp ở close nến báo, chia nhiều phần chốt lời. Mỗi phần rủi ro 1R, nên tổng R của một lệnh là tổng các phần (lệnh 4 phần thua trọn là -4R). <span id="zzUpd"></span></p>
+    <div class="row" id="zzSrc" role="group" aria-label="Nguồn tín hiệu"></div>
+    <p class="sub"><span id="zzNote"></span> <span id="zzUpd"></span></p>
     <div class="cards" id="zzCards"></div>
     <div class="row tabs" id="zzTabs" role="tablist"></div>
 
@@ -565,7 +567,7 @@ document.addEventListener("visibilitychange", () => { if (!document.hidden) refr
 })();
 </script>
 <script>
-// Kết quả lệnh ZigZag: data/zigzag.json (telebot.scripts.zigzag_stats, cron đẩy mỗi giờ)
+// Kết quả lệnh của bot: data/zigzag.json (telebot.scripts.zigzag_stats) và data/smc.json (telebot.scripts.smc_stats), cron đẩy mỗi giờ
 (function(){
   const $z = id => document.getElementById(id);
   const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
@@ -574,7 +576,14 @@ document.addEventListener("visibilitychange", () => { if (!document.hidden) refr
   const fmtT = t => t ? new Date(t).toLocaleString("vi-VN", {timeZone: "Asia/Ho_Chi_Minh", hour12: false,
     day: "2-digit", month: "2-digit", year: "2-digit", hour: "2-digit", minute: "2-digit"}) : "–";
   const pct = v => v == null ? "–" : v + "%";
-  let data = null;
+  let data = null;                              // nguồn đang xem (zigzag hoặc smc, cùng khuôn)
+  const all = {zigzag: null, smc: null};
+  const SRC = {zigzag: "ZigZag · UltraVol · Elliott", smc: "SMC Breakout"};
+  const NOTE = {
+    zigzag: "Lệnh khớp ở close nến báo, chia nhiều phần chốt lời. Mỗi phần rủi ro 1R, nên tổng R của một lệnh là tổng các phần (lệnh 4 phần thua trọn là -4R).",
+    smc: "Signal HA + breakout và Setup → Xác nhận của SMC Breakout, khớp ở close nến báo. Mỗi lệnh 2 phần: TP1 = 1R, TP2 = 2R; sau TP1 SL kéo về Entry (thắng trọn +3R, thua trọn -2R, chốt TP1 rồi về hoà vốn +1R). Cùng nến chạm cả SL và TP thì tính SL trước."};
+  let src = "zigzag";
+  const feedOrders = () => [...(all.zigzag?.orders || []), ...(all.smc?.orders || [])];
   const PAGE = 20;
   const MK = {crypto: "Crypto", fx: "Forex", us: "US", vn: "VN"};
   const view = {tab: "orders", market: "all", state: "all", shown: PAGE, zoneTf: "", zoneMarket: "all", zonePp: "all", zoneSide: "all", zoneAll: false, zoneSub: false, zoneShown: PAGE};
@@ -584,9 +593,10 @@ document.addEventListener("visibilitychange", () => { if (!document.hidden) refr
   const sideIcon = s => `<span class="side ${s === "BUY" ? "pos" : "neg"}" title="${s}">${s === "BUY" ? "▲" : "▼"}</span>`;
 
   function sumTable(rows, first){
-    const head = `<tr><th>${first}</th><th>Lệnh</th><th>Đang mở</th><th>Đóng</th><th>Thắng</th><th>TP1</th><th>TP2</th><th>TP3</th><th>TP4</th><th>SL</th><th>Tổng R</th><th>R / lệnh đóng</th></tr>`;
+    const big = src === "zigzag";                // SMC chỉ có TP1 / TP2
+    const head = `<tr><th>${first}</th><th>Lệnh</th><th>Đang mở</th><th>Đóng</th><th>Thắng</th><th>TP1</th><th>TP2</th>${big ? "<th>TP3</th><th>TP4</th>" : ""}<th>SL</th><th>Tổng R</th><th>R / lệnh đóng</th></tr>`;
     return head + rows.map(g => `<tr><td>${esc(g.group)}</td><td>${g.orders}</td><td>${g.open}</td><td>${g.closed}</td>
-      <td>${pct(g.win_rate)}</td><td>${g.tp1}</td><td>${g.tp2}</td><td>${g.tp3}</td><td>${g.tp4 ?? 0}</td><td>${g.sl}</td><td>${fmtR(g.r_total)}</td>
+      <td>${pct(g.win_rate)}</td><td>${g.tp1}</td><td>${g.tp2}</td>${big ? `<td>${g.tp3}</td><td>${g.tp4 ?? 0}</td>` : ""}<td>${g.sl}</td><td>${fmtR(g.r_total)}</td>
       <td>${fmtR(g.r_avg)}</td></tr>`).join("");
   }
 
@@ -674,14 +684,16 @@ document.addEventListener("visibilitychange", () => { if (!document.hidden) refr
 
   function renderTabs(){
     const active = (data.zones || []).filter(z => z.status === "active").length;
-    $z("zzTabs").innerHTML = [["orders", `Lệnh (${data.orders.length})`], ["zones", `Vùng canh (${active})`], ["stats", "Thống kê"]]
-      .map(([k, l]) => `<button type="button" role="tab" aria-selected="${k === view.tab}" data-tab="${k}">${l}</button>`).join("");
+    const tabs = [["orders", `Lệnh (${data.orders.length})`], ...(src === "zigzag" ? [["zones", `Vùng canh (${active})`]] : []), ["stats", "Thống kê"]];
+    if (!tabs.some(([k]) => k === view.tab)) view.tab = "orders";
+    $z("zzTabs").innerHTML = tabs.map(([k, l]) => `<button type="button" role="tab" aria-selected="${k === view.tab}" data-tab="${k}">${l}</button>`).join("");
     ["orders", "zones", "stats"].forEach(k => { $z("tab-" + k).hidden = k !== view.tab; });
   }
 
   $z("zz").addEventListener("click", e => {
     const b = e.target.closest("button");
     if (!b || !data) return;
+    if (b.dataset.src){ if (!all[b.dataset.src]) return; src = b.dataset.src; data = all[src]; view.shown = view.zoneShown = PAGE; render(); return; }
     if (b.dataset.tab) view.tab = b.dataset.tab;
     else if (b.dataset.f) view[b.dataset.f] = b.dataset.k;
     else if (b.dataset.toggle) view[b.dataset.toggle] = !view[b.dataset.toggle];
@@ -701,7 +713,7 @@ document.addEventListener("visibilitychange", () => { if (!document.hidden) refr
   /* Tín hiệu mới nhất (trong Trading Hub): lọc theo thị trường, khung, chiều, phương pháp */
   const methodKey = o => `${o.strategy || ""} · ${o.method || ""}`;
   function renderFeed(){
-    const inMarket = data.orders.filter(o => feed.market === "all" || o.market === feed.market);
+    const inMarket = feedOrders().filter(o => feed.market === "all" || o.market === feed.market);
     const tfs = [...new Set(inMarket.map(o => o.tf))].sort();
     if (feed.tf !== "all" && !tfs.includes(feed.tf)) feed.tf = "all";
     const methods = [...new Set(inMarket.map(methodKey))].sort();
@@ -736,6 +748,8 @@ document.addEventListener("visibilitychange", () => { if (!document.hidden) refr
 
   function render(){
     renderFeed();
+    $z("zzSrc").innerHTML = Object.keys(SRC).map(k => `<button type="button" aria-pressed="${k === src}" data-src="${k}"${all[k] ? "" : " disabled"}>${esc(SRC[k])}${all[k] ? ` (${all[k].orders.length})` : ""}</button>`).join("");
+    $z("zzNote").textContent = NOTE[src];
     const t = data.totals || {orders: 0, open: 0, closed: 0, win_rate: null, r_total: 0, r_avg: null};
     $z("zzUpd").textContent = "Cập nhật " + fmtT(data.updated) + " (GMT+7).";
     $z("zzCards").innerHTML = [["Tổng lệnh", t.orders], ["Đang mở", t.open], ["Đã đóng", t.closed],
@@ -747,9 +761,11 @@ document.addEventListener("visibilitychange", () => { if (!document.hidden) refr
   }
   async function load(){
     try {
-      const res = await fetch("data/zigzag.json?t=" + Date.now(), {cache: "no-store"});
-      if (!res.ok) throw new Error(res.status);
-      data = await res.json();
+      const get = async name => { try { const r = await fetch(`data/${name}.json?t=` + Date.now(), {cache: "no-store"}); return r.ok ? await r.json() : null; } catch (e) { return null; } };
+      [all.zigzag, all.smc] = await Promise.all([get("zigzag"), get("smc")]);
+      if (!all.zigzag && !all.smc) throw new Error("no data");
+      if (!all[src]) src = all.zigzag ? "zigzag" : "smc";
+      data = all[src];
       render();
     } catch (e) {
       $z("zzUpd").textContent = "Chưa có dữ liệu (data/zigzag.json).";
