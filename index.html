@@ -230,7 +230,7 @@ footer{padding:36px 0 56px;color:var(--muted);font-size:.9rem;border-top:1px sol
     <div class="cards" id="cards"></div>
     <h3>Xu hướng đa khung</h3>
     <div class="scroll"><table id="tbl"></table></div>
-    <h3>Tín hiệu mới nhất <span class="muted" style="font-weight:400;font-size:.8rem">lệnh bot vừa vào (ZigZag + SMC Breakout + Session Levels, data/zigzag.json, data/smc.json và data/session.json, cập nhật mỗi giờ)</span></h3>
+    <h3>Tín hiệu mới nhất <span class="muted" style="font-weight:400;font-size:.8rem">lệnh bot vừa vào (ZigZag + SMC Breakout + Session Levels + CDV Divergence, data/zigzag.json, data/smc.json, data/session.json và data/cdv.json, cập nhật mỗi giờ)</span></h3>
     <div class="row" id="zzFeedFilter"></div>
     <ul class="feed" id="zzFeed"><li class="empty">Đang tải…</li></ul>
     <ul class="feed" id="feed" hidden></ul>
@@ -568,7 +568,7 @@ document.addEventListener("visibilitychange", () => { if (!document.hidden) refr
 </script>
 <script>
 // Kết quả lệnh của bot: data/zigzag.json (telebot.scripts.zigzag_stats), data/smc.json (telebot.scripts.smc_stats) và
-// data/session.json (telebot.scripts.session_stats), cron đẩy mỗi giờ
+// data/session.json (telebot.scripts.session_stats), data/cdv.json (telebot.scripts.cdv_stats), cron đẩy mỗi giờ
 (function(){
   const $z = id => document.getElementById(id);
   const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
@@ -577,15 +577,16 @@ document.addEventListener("visibilitychange", () => { if (!document.hidden) refr
   const fmtT = t => t ? new Date(t).toLocaleString("vi-VN", {timeZone: "Asia/Ho_Chi_Minh", hour12: false,
     day: "2-digit", month: "2-digit", year: "2-digit", hour: "2-digit", minute: "2-digit"}) : "–";
   const pct = v => v == null ? "–" : v + "%";
-  let data = null;                              // nguồn đang xem (zigzag, smc hoặc session, cùng khuôn)
-  const all = {zigzag: null, smc: null, session: null};
-  const SRC = {zigzag: "ZigZag · UltraVol · Elliott", smc: "SMC Breakout", session: "Session Levels"};
+  let data = null;                              // nguồn đang xem (zigzag, smc, session hoặc cdv, cùng khuôn)
+  const all = {zigzag: null, smc: null, session: null, cdv: null};
+  const SRC = {zigzag: "ZigZag · UltraVol · Elliott", smc: "SMC Breakout", session: "Session Levels", cdv: "CDV Divergence"};
   const NOTE = {
     zigzag: "Lệnh khớp ở close nến báo, chia nhiều phần chốt lời. Mỗi phần rủi ro 1R, nên tổng R của một lệnh là tổng các phần (lệnh 4 phần thua trọn là -4R).",
     smc: "Signal HA + breakout và Setup → Xác nhận của SMC Breakout, khớp ở close nến báo. Mỗi lệnh 2 phần: TP1 = 1R, TP2 = 2R; sau TP1 SL kéo về Entry (thắng trọn +3R, thua trọn -2R, chốt TP1 rồi về hoà vốn +1R). Cùng nến chạm cả SL và TP thì tính SL trước.",
-    session: "Mũi tên Session Levels: nến M15 trong khung giờ 09:30-10:30 và 14:30-16:00 giờ VN có volume hoặc thân nến gấp 2 nến trước, khớp ở close nến báo, SL = low (BUY) / high (SELL) của nến báo. Mỗi lệnh 2 phần: TP1 = 1R, TP2 = 2R; sau TP1 SL kéo về Entry (thắng trọn +3R, thua trọn -2R, chốt TP1 rồi về hoà vốn +1R). Cùng nến chạm cả SL và TP thì tính SL trước."};
+    session: "Mũi tên Session Levels: nến M15 trong khung giờ 09:30-10:30 và 14:30-16:00 giờ VN có volume hoặc thân nến gấp 2 nến trước, khớp ở close nến báo, SL = low (BUY) / high (SELL) của nến báo. Mỗi lệnh 2 phần: TP1 = 1R, TP2 = 2R; sau TP1 SL kéo về Entry (thắng trọn +3R, thua trọn -2R, chốt TP1 rồi về hoà vốn +1R). Cùng nến chạm cả SL và TP thì tính SL trước.",
+    cdv: "Phân kỳ giá - CDV (Cumulative Delta Volume, M15): thường Bull / Bear và ẩn H Bull / H Bear, báo ở nến xác nhận pivot CDV (sau đỉnh / đáy 5 nến). Mũi tên đặt lệnh chờ breakout High / Low ngày trước (ngày giờ VN): tăng Buy stop ở PDH, SL = PDL; giảm Sell stop ở PDL, SL = PDH; hết ngày chưa khớp thì huỷ. Chỉ thống kê lệnh đã khớp. Mỗi lệnh 2 phần: TP1 = 1R, TP2 = 2R tính từ giá khớp; sau TP1 SL kéo về Entry (thắng trọn +3R, thua trọn -2R, chốt TP1 rồi về hoà vốn +1R). Cùng nến chạm cả SL và TP thì tính SL trước."};
   let src = "zigzag";
-  const feedOrders = () => [...(all.zigzag?.orders || []), ...(all.smc?.orders || []), ...(all.session?.orders || [])];
+  const feedOrders = () => [...(all.zigzag?.orders || []), ...(all.smc?.orders || []), ...(all.session?.orders || []), ...(all.cdv?.orders || [])];
   const PAGE = 20;
   const MK = {crypto: "Crypto", fx: "Forex", us: "US", vn: "VN"};
   const view = {tab: "orders", market: "all", state: "all", shown: PAGE, zoneTf: "", zoneMarket: "all", zonePp: "all", zoneSide: "all", zoneAll: false, zoneSub: false, zoneShown: PAGE};
@@ -595,7 +596,7 @@ document.addEventListener("visibilitychange", () => { if (!document.hidden) refr
   const sideIcon = s => `<span class="side ${s === "BUY" ? "pos" : "neg"}" title="${s}">${s === "BUY" ? "▲" : "▼"}</span>`;
 
   function sumTable(rows, first){
-    const big = src === "zigzag";                // SMC / Session chỉ có TP1 / TP2
+    const big = src === "zigzag";                // SMC / Session / CDV chỉ có TP1 / TP2
     const head = `<tr><th>${first}</th><th>Lệnh</th><th>Đang mở</th><th>Đóng</th><th>Thắng</th><th>TP1</th><th>TP2</th>${big ? "<th>TP3</th><th>TP4</th>" : ""}<th>SL</th><th>Tổng R</th><th>R / lệnh đóng</th></tr>`;
     return head + rows.map(g => `<tr><td>${esc(g.group)}</td><td>${g.orders}</td><td>${g.open}</td><td>${g.closed}</td>
       <td>${pct(g.win_rate)}</td><td>${g.tp1}</td><td>${g.tp2}</td>${big ? `<td>${g.tp3}</td><td>${g.tp4 ?? 0}</td>` : ""}<td>${g.sl}</td><td>${fmtR(g.r_total)}</td>
@@ -764,8 +765,8 @@ document.addEventListener("visibilitychange", () => { if (!document.hidden) refr
   async function load(){
     try {
       const get = async name => { try { const r = await fetch(`data/${name}.json?t=` + Date.now(), {cache: "no-store"}); return r.ok ? await r.json() : null; } catch (e) { return null; } };
-      [all.zigzag, all.smc, all.session] = await Promise.all([get("zigzag"), get("smc"), get("session")]);
-      if (!all.zigzag && !all.smc && !all.session) throw new Error("no data");
+      [all.zigzag, all.smc, all.session, all.cdv] = await Promise.all([get("zigzag"), get("smc"), get("session"), get("cdv")]);
+      if (!Object.keys(SRC).some(k => all[k])) throw new Error("no data");
       if (!all[src]) src = Object.keys(SRC).find(k => all[k]);
       data = all[src];
       render();
