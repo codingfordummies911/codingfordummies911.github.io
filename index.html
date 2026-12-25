@@ -585,7 +585,7 @@ document.addEventListener("visibilitychange", () => { if (!document.hidden) refr
     smc: "Signal HA + breakout và Setup → Xác nhận của SMC Breakout, khớp ở close nến báo. Mỗi lệnh 2 phần: TP1 = 1R, TP2 = 2R; sau TP1 SL kéo về Entry (thắng trọn +3R, thua trọn -2R, chốt TP1 rồi về hoà vốn +1R). Cùng nến chạm cả SL và TP thì tính SL trước.",
     session: "Mũi tên Session Levels: nến M15 trong khung giờ 09:30-10:30 và 14:30-16:00 giờ VN có volume hoặc thân nến gấp 2 nến trước, khớp ở close nến báo, SL = low (BUY) / high (SELL) của nến báo. Mỗi lệnh 2 phần: TP1 = 1R, TP2 = 2R; sau TP1 SL kéo về Entry (thắng trọn +3R, thua trọn -2R, chốt TP1 rồi về hoà vốn +1R). Cùng nến chạm cả SL và TP thì tính SL trước.",
     cdv: "Phân kỳ giá - CDV (Cumulative Delta Volume, M15): thường Bull / Bear và ẩn H Bull / H Bear, báo ở nến xác nhận pivot CDV (sau đỉnh / đáy 5 nến). Mũi tên đặt lệnh chờ breakout High / Low ngày trước (ngày giờ VN): tăng Buy stop ở PDH, SL = PDL; giảm Sell stop ở PDL, SL = PDH; hết ngày chưa khớp thì huỷ. Chỉ thống kê lệnh đã khớp. Mỗi lệnh 2 phần: TP1 = 1R, TP2 = 2R tính từ giá khớp; sau TP1 SL kéo về Entry (thắng trọn +3R, thua trọn -2R, chốt TP1 rồi về hoà vốn +1R). Cùng nến chạm cả SL và TP thì tính SL trước.",
-    cup: "Cốc phá miệng + retest (Cup & Handle; crypto, forex M15 / H1 / H4, cổ phiếu VN H1): hai đỉnh cốc là HH (cốc úp: LL), giá hồi ít nhất 0.382, không quá 75% cốc và chạm lại miệng cốc, báo khi tạo xong HL / LH. Entry ở mốc fibo 0.382 của cốc: vào ngay ở close nến báo nếu giá đã nằm trong vùng 0.382-0.5, chưa tới thì đặt lệnh chờ limit; chạm đỉnh 2 trước khi khớp thì huỷ. SL cách entry 1.5 khoảng fibo. Chỉ thống kê lệnh đã khớp. Mỗi lệnh 2 phần: TP1 = 1R, TP2 = 2R; sau TP1 SL kéo về Entry (thắng trọn +3R, thua trọn -2R, chốt TP1 rồi về hoà vốn +1R). Cùng nến chạm cả SL và TP thì tính SL trước."};
+    cup: "Cốc phá miệng + retest (Cup & Handle; crypto, forex M15 / H1 / H4, cổ phiếu VN H1): hai đỉnh cốc là HH (cốc úp: LL), giá hồi ít nhất 0.382, không quá 75% cốc và chạm lại miệng cốc, báo khi tạo xong HL / LH. Entry ở mốc fibo 0.382 của cốc: vào ngay ở close nến báo nếu giá đã nằm trong vùng 0.382-0.5, chưa tới thì đặt lệnh chờ limit; chạm đỉnh 2 trước khi khớp thì huỷ. SL cách entry 1.5 khoảng fibo. Chỉ thống kê lệnh đã khớp. Mỗi lệnh 4 phần: 1R / 1R / 2R / 4R; chạm 1R thì SL kéo về Entry, chạm 2R thì SL phần cuối kéo lên +1R (thắng trọn +8R, thua trọn -4R, chốt 1R rồi về hoà vốn +2R). Lệnh cũ có 2 phần: 1R / 2R. Cùng nến chạm cả SL và TP thì tính SL trước."};
   let src = "zigzag";
   const feedOrders = () => [...(all.zigzag?.orders || []), ...(all.smc?.orders || []), ...(all.session?.orders || []), ...(all.cdv?.orders || []), ...(all.cup?.orders || [])];
   const PAGE = 20;
@@ -597,10 +597,10 @@ document.addEventListener("visibilitychange", () => { if (!document.hidden) refr
   const sideIcon = s => `<span class="side ${s === "BUY" ? "pos" : "neg"}" title="${s}">${s === "BUY" ? "▲" : "▼"}</span>`;
 
   function sumTable(rows, first){
-    const big = src === "zigzag";                // SMC / Session / CDV / Cup chỉ có TP1 / TP2
+    const big = src === "zigzag" || src === "cup";   // SMC / Session / CDV chỉ có TP1 / TP2
     const head = `<tr><th>${first}</th><th>Lệnh</th><th>Đang mở</th><th>Đóng</th><th>Thắng</th><th>TP1</th><th>TP2</th>${big ? "<th>TP3</th><th>TP4</th>" : ""}<th>SL</th><th>Tổng R</th><th>R / lệnh đóng</th></tr>`;
     return head + rows.map(g => `<tr><td>${esc(g.group)}</td><td>${g.orders}</td><td>${g.open}</td><td>${g.closed}</td>
-      <td>${pct(g.win_rate)}</td><td>${g.tp1}</td><td>${g.tp2}</td>${big ? `<td>${g.tp3}</td><td>${g.tp4 ?? 0}</td>` : ""}<td>${g.sl}</td><td>${fmtR(g.r_total)}</td>
+      <td>${pct(g.win_rate)}</td><td>${g.tp1}</td><td>${g.tp2}</td>${big ? `<td>${g.tp3 ?? 0}</td><td>${g.tp4 ?? 0}</td>` : ""}<td>${g.sl}</td><td>${fmtR(g.r_total)}</td>
       <td>${fmtR(g.r_avg)}</td></tr>`).join("");
   }
 
