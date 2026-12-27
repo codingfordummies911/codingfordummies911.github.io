@@ -143,6 +143,7 @@ footer{padding:36px 0 56px;color:var(--muted);font-size:.9rem;border-top:1px sol
 #zz .card{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:14px 16px}
 #zz .card h4{font-size:.8rem;font-weight:500;color:var(--muted);margin:0 0 4px}
 #zz .card b{font-size:1.4rem}
+#zz .card b small{font-size:.78rem;font-weight:500;color:var(--muted)}
 #zz .scroll{overflow-x:auto;background:var(--surface);border:1px solid var(--line);border-radius:14px;margin:0 0 18px}
 #zz table{border-collapse:collapse;width:100%;min-width:720px;font-size:.9rem}
 #zz th,#zz td{padding:9px 12px;text-align:left;border-bottom:1px solid var(--line);white-space:nowrap}
@@ -596,12 +597,19 @@ document.addEventListener("visibilitychange", () => { if (!document.hidden) refr
   const hm = t => t ? new Date(t).toLocaleString("vi-VN", {timeZone: "Asia/Ho_Chi_Minh", hour12: false, day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit"}).replace(/^(\S+)\s(\S+)$/, "$1 $2") : "–";
   const sideIcon = s => `<span class="side ${s === "BUY" ? "pos" : "neg"}" title="${s}">${s === "BUY" ? "▲" : "▼"}</span>`;
 
+  /* File do bản bot cũ xuất chưa có số sau phí: vẫn hiện số cũ nhưng ghi rõ là chưa trừ phí */
+  const hasNet = () => data.totals?.r_net != null;
+  const feeNote = () => {
+    const mk = [...new Set(data.orders.map(o => o.market))].filter(m => data.fees?.[m] != null);
+    return hasNet() ? ` Số sau phí chỉ tính lệnh đã đóng, 1R = số tiền mất khi dính SL đã gồm phí. Phí ước tính vào + ra: ${mk.map(m => `${MK[m] || m} ${String(data.fees[m]).replace(".", ",")}%`).join(", ")} giá trị lệnh.`
+      : " Các số R dưới đây CHƯA trừ phí sàn và spread; SL càng sát thì phí càng ăn nhiều lãi.";
+  };
+
   function sumTable(rows, first){
     const big = src === "zigzag" || src === "cup";   // SMC / Session / CDV chỉ có TP1 / TP2
-    const head = `<tr><th>${first}</th><th>Lệnh</th><th>Đang mở</th><th>Đóng</th><th>Thắng</th><th>TP1</th><th>TP2</th>${big ? "<th>TP3</th><th>TP4</th>" : ""}<th>SL</th><th>Tổng R</th><th>R / lệnh đóng</th></tr>`;
+    const head = `<tr><th>${first}</th><th>Lệnh</th><th>Đang mở</th><th>Đóng</th><th>Thắng</th><th>TP1</th><th>TP2</th>${big ? "<th>TP3</th><th>TP4</th>" : ""}<th>SL</th>${hasNet() ? "<th>Trước phí / lệnh</th><th>Sau phí / lệnh</th><th>Tổng sau phí</th>" : "<th>Tổng R (chưa trừ phí)</th><th>R / lệnh đóng (chưa trừ phí)</th>"}</tr>`;
     return head + rows.map(g => `<tr><td>${esc(g.group)}</td><td>${g.orders}</td><td>${g.open}</td><td>${g.closed}</td>
-      <td>${pct(g.win_rate)}</td><td>${g.tp1}</td><td>${g.tp2}</td>${big ? `<td>${g.tp3 ?? 0}</td><td>${g.tp4 ?? 0}</td>` : ""}<td>${g.sl}</td><td>${fmtR(g.r_total)}</td>
-      <td>${fmtR(g.r_avg)}</td></tr>`).join("");
+      <td>${pct(hasNet() ? g.win_rate_net : g.win_rate)}</td><td>${g.tp1}</td><td>${g.tp2}</td>${big ? `<td>${g.tp3 ?? 0}</td><td>${g.tp4 ?? 0}</td>` : ""}<td>${g.sl}</td>${hasNet() ? `<td>${fmtR(g.r_avg)}</td><td>${fmtR(g.r_net_avg)}</td><td>${g.closed ? fmtR(g.r_net) : "–"}</td>` : `<td>${fmtR(g.r_total)}</td><td>${fmtR(g.r_avg)}</td>`}</tr>`).join("");
   }
 
   /* Mỗi phần của lệnh: mức TP tính theo R từ chính giá trong lệnh, kèm kết quả nếu đã đóng */
@@ -622,7 +630,7 @@ document.addEventListener("visibilitychange", () => { if (!document.hidden) refr
     return `<div class="kv"><span>Strategy <b>${esc(o.strategy)} · ${esc(o.method)}</b></span><span>Khớp <b>${fmtP(o.fill)}</b></span>` +
       (o.entry !== o.fill ? `<span>Entry tính R <b>${fmtP(o.entry)}</b></span>` : "") +
       `<span>SL <b>${fmtP(o.sl)}</b></span>${o.zone_tf ? `<span>Vùng canh <b>${esc(o.zone_tf)}</b></span>` : ""}
-       <span>${o.status === "closed" ? "Đóng <b>" + hm(o.closed_at) + "</b>" : "<b>Đang mở</b>"}</span></div>
+       <span>${o.status === "closed" ? "Đóng <b>" + hm(o.closed_at) + "</b>" : "<b>Đang mở</b>"}</span>${o.r_net != null && o.legs.length ? `<span>Sau phí <b>${fmtR(o.r_net)}</b> (trước phí ${fmtR(o.r)})</span>` : ""}</div>
       <div class="scroll"><table><tr><th>Phần</th><th>Mục tiêu</th><th>Giá TP</th><th>Kết quả</th><th>Giá thoát</th><th>Lúc thoát</th><th>R</th></tr>` +
       legsOf(o).map(l => `<tr><td>#${l.no}</td><td>${l.target == null ? "mở" : l.target + "R"}</td><td>${fmtP(l.tp)}</td>
         <td>${l.done ? esc(l.done.label) : '<span class="muted">đang mở</span>'}</td><td>${fmtP(l.done?.price)}</td>
@@ -646,7 +654,7 @@ document.addEventListener("visibilitychange", () => { if (!document.hidden) refr
       `<span class="when">${hm(o.time)}</span>
        <span class="what">${sideIcon(o.side)}<b>${esc(o.symbol)}</b><small>${esc(o.tf)} · ${esc(o.strategy)} ${esc(o.method)}</small></span>
        ${legChips(o)}
-       <span class="end">${o.legs.length ? fmtR(o.r) : '<span class="muted">mở</span>'}</span>`, orderDetail(o))).join("") + "</div>"
+       <span class="end">${o.legs.length ? fmtR(o.r_net ?? o.r) : '<span class="muted">mở</span>'}</span>`, orderDetail(o))).join("") + "</div>"
       : '<div class="list"><div class="none">Không có lệnh khớp bộ lọc.</div></div>') + moreBtn(rows.length - view.shown, "shown");
   }
 
@@ -677,7 +685,7 @@ document.addEventListener("visibilitychange", () => { if (!document.hidden) refr
           <span>TP <b>${fmtP(z.tp)}</b></span><span>Trạng thái <b>${ST[z.status] || esc(z.status)}</b></span>${z.direct ? "<span><b>SL nhỏ: vào lệnh trực tiếp</b></span>" : ""}</div>` +
         (subs.length ? `<div class="scroll"><table><tr><th>Thời điểm</th><th>Khung</th><th>Strategy</th><th>Khớp</th><th>SL</th><th>Các phần</th><th>Tổng</th></tr>` +
           subs.map(o => `<tr><td>${hm(o.time)}</td><td>${esc(o.tf)}</td><td>${esc(o.strategy)} ${esc(o.method)}</td><td>${fmtP(o.fill)}</td><td>${fmtP(o.sl)}</td>
-            <td>${legChips(o)}</td><td>${fmtR(o.r)}</td></tr>`).join("") + "</table></div>" : '<span class="muted">Chưa có tín hiệu khung nhỏ.</span>');
+            <td>${legChips(o)}</td><td>${fmtR(o.r_net ?? o.r)}</td></tr>`).join("") + "</table></div>" : '<span class="muted">Chưa có tín hiệu khung nhỏ.</span>');
       return item(["z", z.market, z.symbol, z.tf, z.pp, z.side, z.time].join("|"),
         `<span class="when">${hm(z.start)}</span>
          <span class="what">${sideIcon(z.side)}<b>${esc(z.symbol)}</b><small>${esc(z.strategy)} · ${esc(z.method)}${z.status === "active" ? "" : " · " + (ST[z.status] || esc(z.status))}</small></span>
@@ -753,11 +761,12 @@ document.addEventListener("visibilitychange", () => { if (!document.hidden) refr
   function render(){
     renderFeed();
     $z("zzSrc").innerHTML = Object.keys(SRC).map(k => `<button type="button" aria-pressed="${k === src}" data-src="${k}"${all[k] ? "" : " disabled"}>${esc(SRC[k])}${all[k] ? ` (${all[k].orders.length})` : ""}</button>`).join("");
-    $z("zzNote").textContent = NOTE[src];
+    $z("zzNote").textContent = NOTE[src] + feeNote();
     const t = data.totals || {orders: 0, open: 0, closed: 0, win_rate: null, r_total: 0, r_avg: null};
     $z("zzUpd").textContent = "Cập nhật " + fmtT(data.updated) + " (GMT+7).";
-    $z("zzCards").innerHTML = [["Tổng lệnh", t.orders], ["Đang mở", t.open], ["Đã đóng", t.closed],
-      ["Tỉ lệ thắng", pct(t.win_rate)], ["Tổng R", fmtR(t.r_total)], ["R / lệnh đóng", fmtR(t.r_avg)]]
+    $z("zzCards").innerHTML = [["Tổng lệnh", `${t.orders} <small>${t.open} đang mở</small>`], ["Đã đóng", t.closed],
+      ...(hasNet() ? [["Tỉ lệ thắng sau phí", pct(t.win_rate_net)], ["Sau phí / lệnh", fmtR(t.r_net_avg)], ["Tổng sau phí", fmtR(t.r_net)], ["Trước phí / lệnh", fmtR(t.r_avg)]]
+        : [["Tỉ lệ thắng", pct(t.win_rate)], ["Tổng R (chưa trừ phí)", fmtR(t.r_total)], ["R / lệnh đóng (chưa trừ phí)", fmtR(t.r_avg)]])]
       .map(([k, v]) => `<div class="card"><h4>${k}</h4><b>${v}</b></div>`).join("");
     $z("zzSum").innerHTML = sumTable(data.summary, "Thị trường · khung");
     $z("zzMeth").innerHTML = sumTable(data.methods, "Phương pháp");
