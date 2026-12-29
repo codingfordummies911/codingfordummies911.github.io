@@ -161,13 +161,14 @@ footer{padding:36px 0 56px;color:var(--muted);font-size:.9rem;border-top:1px sol
 #zz .list{background:var(--surface);border:1px solid var(--line);border-radius:14px;overflow:hidden;margin:0 0 12px}
 #zz .item{border-bottom:1px solid var(--line)}
 #zz .item:last-child{border-bottom:0}
-#zz .item summary{display:grid;grid-template-columns:88px minmax(0,1fr) auto 64px;gap:4px 12px;align-items:center;padding:9px 14px;cursor:pointer;list-style:none;font-size:.9rem}
+#zz .item summary{display:grid;grid-template-columns:88px minmax(0,1fr) auto 104px;gap:4px 12px;align-items:center;padding:9px 14px;cursor:pointer;list-style:none;font-size:.9rem}
 #zz .item summary::-webkit-details-marker{display:none}
 #zz .item summary:hover,#zz .item[open] summary{background:color-mix(in srgb,var(--tg) 7%,transparent)}
 #zz .item .when{color:var(--muted);font-size:.8rem;font-variant-numeric:tabular-nums}
 #zz .item .what{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 #zz .item .what small{color:var(--muted);margin-left:6px}
 #zz .item .end{text-align:right;font-weight:700;font-variant-numeric:tabular-nums}
+#zz .net{display:block;font-size:.74rem;font-weight:400;color:var(--muted);white-space:nowrap}
 #zz .side{display:inline-block;width:18px;font-weight:700}
 #zz .legs{display:flex;gap:4px}
 #zz .leg{min-width:34px;text-align:center;border-radius:6px;font-size:.74rem;font-weight:700;padding:1px 5px;border:1px solid var(--line);color:var(--muted)}
@@ -574,6 +575,8 @@ document.addEventListener("visibilitychange", () => { if (!document.hidden) refr
   const $z = id => document.getElementById(id);
   const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
   const fmtR = r => r == null ? "–" : `<span class="${r > 0 ? "pos" : r < 0 ? "neg" : ""}">${r > 0 ? "+" : ""}${r}R</span>`;
+  /* Kết quả một lệnh: số R theo giá trước, số sau phí ở dưới; file do bot cũ xuất không có r_net thì chỉ có số đầu */
+  const fmtBoth = o => fmtR(o.r) + (o.r_net == null ? "" : `<small class="net">sau phí ${fmtR(o.r_net)}</small>`);
   const fmtP = x => x == null ? "–" : Number(x).toLocaleString("vi-VN", {maximumFractionDigits: Math.abs(x) >= 100 ? 2 : 5});
   const fmtT = t => t ? new Date(t).toLocaleString("vi-VN", {timeZone: "Asia/Ho_Chi_Minh", hour12: false,
     day: "2-digit", month: "2-digit", year: "2-digit", hour: "2-digit", minute: "2-digit"}) : "–";
@@ -654,7 +657,7 @@ document.addEventListener("visibilitychange", () => { if (!document.hidden) refr
       `<span class="when">${hm(o.time)}</span>
        <span class="what">${sideIcon(o.side)}<b>${esc(o.symbol)}</b><small>${esc(o.tf)} · ${esc(o.strategy)} ${esc(o.method)}</small></span>
        ${legChips(o)}
-       <span class="end">${o.legs.length ? fmtR(o.r_net ?? o.r) : '<span class="muted">mở</span>'}</span>`, orderDetail(o))).join("") + "</div>"
+       <span class="end">${o.legs.length ? fmtBoth(o) : '<span class="muted">mở</span>'}</span>`, orderDetail(o))).join("") + "</div>"
       : '<div class="list"><div class="none">Không có lệnh khớp bộ lọc.</div></div>') + moreBtn(rows.length - view.shown, "shown");
   }
 
@@ -685,7 +688,7 @@ document.addEventListener("visibilitychange", () => { if (!document.hidden) refr
           <span>TP <b>${fmtP(z.tp)}</b></span><span>Trạng thái <b>${ST[z.status] || esc(z.status)}</b></span>${z.direct ? "<span><b>SL nhỏ: vào lệnh trực tiếp</b></span>" : ""}</div>` +
         (subs.length ? `<div class="scroll"><table><tr><th>Thời điểm</th><th>Khung</th><th>Strategy</th><th>Khớp</th><th>SL</th><th>Các phần</th><th>Tổng</th></tr>` +
           subs.map(o => `<tr><td>${hm(o.time)}</td><td>${esc(o.tf)}</td><td>${esc(o.strategy)} ${esc(o.method)}</td><td>${fmtP(o.fill)}</td><td>${fmtP(o.sl)}</td>
-            <td>${legChips(o)}</td><td>${fmtR(o.r_net ?? o.r)}</td></tr>`).join("") + "</table></div>" : '<span class="muted">Chưa có tín hiệu khung nhỏ.</span>');
+            <td>${legChips(o)}</td><td>${o.legs.length ? fmtBoth(o) : '<span class="muted">mở</span>'}</td></tr>`).join("") + "</table></div>" : '<span class="muted">Chưa có tín hiệu khung nhỏ.</span>');
       return item(["z", z.market, z.symbol, z.tf, z.pp, z.side, z.time].join("|"),
         `<span class="when">${hm(z.start)}</span>
          <span class="what">${sideIcon(z.side)}<b>${esc(z.symbol)}</b><small>${esc(z.strategy)} · ${esc(z.method)}${z.status === "active" ? "" : " · " + (ST[z.status] || esc(z.status))}</small></span>
